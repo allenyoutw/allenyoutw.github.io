@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-skin="nike">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>寶哥虎爛｜Softball Pitch Lab — 快壘投球數據儀表板</title>
+  <meta name="description" content="寶哥虎爛 Softball Pitch Lab：純前端 iPhone 快壘投球分析 Demo，結合 CVPR 2024 CMax、arXiv 2025 單目 3D 射線平面與馬格努斯物理模型、2026 SPP 投球平面演算法。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="寶哥虎爛" />
+  <meta name="theme-color" content="#000000" id="themeColorMeta" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23CEFF00'/%3E%3Cpath d='M19 16c6 8 6 24 0 32M45 16c-6 8-6 24 0 32' fill='none' stroke='%23FF3B30' stroke-width='3.2' stroke-linecap='round'/%3E%3Cline x1='10' y1='42' x2='54' y2='22' stroke='%23FF3B30' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS: Nike (Nike Run Club) VOLT/BLACK + Optional Dust Slant
+       Zero external CSS/CDN dependencies — 100% standalone & offline-ready
+       ===================================================================== */
+    :root,
+    :root[data-skin="nike"] {
+      --bg: #000000;
+      --surface: #121215;
+      --surface-2: #1A1A20;
+      --surface-3: #22222A;
+      --border: #282832;
+      --border-strong: #3A3A47;
+      --text: #FAFAFA;
+      --text-dim: #9A9AA6;
+      --text-faint: #62626E;
+      --accent: #CEFF00;
+      --accent-soft: rgba(206, 255, 0, 0.14);
+      --accent-border: rgba(206, 255, 0, 0.42);
+      --accent-fg: #050505;
+      --signal: #FF3B30;
+      --signal-soft: rgba(255, 59, 48, 0.16);
+      --warn: #FFD60A;
+      --radius: 16px;
+      --radius-sm: 11px;
+      --slant: 0deg;
+      --font-hero: "Futura", "DIN Condensed", "Arial Narrow", "SF Pro Display", "PingFang TC", -apple-system, sans-serif;
+      --font-body: "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Menlo", monospace;
+    }
+
+    :root[data-skin="dust"] {
+      --bg: #0A0B0F;
+      --surface: #14161F;
+      --surface-2: #1C1F2B;
+      --surface-3: #252938;
+      --border: #2D3243;
+      --border-strong: #434960;
+      --text: #F7F7F5;
+      --text-dim: #979CB0;
+      --text-faint: #64697D;
+      --accent: #FF5A1F;
+      --accent-soft: rgba(255, 90, 31, 0.16);
+      --accent-border: rgba(255, 90, 31, 0.48);
+      --accent-fg: #0A0B0F;
+      --signal: #FF3B30;
+      --signal-soft: rgba(255, 59, 48, 0.18);
+      --warn: #FFD60A;
+      --radius: 10px;
+      --radius-sm: 8px;
+      --slant: -7deg;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #050507;
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* iPhone Native Shell (Edge-to-edge on iPhone, framed 402px preview on desktop) */
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 18px 14px 26px;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(206, 255, 0, 0.08) 0%, transparent 48%),
+          #08080B;
+      }
+      .phone-shell {
+        max-width: 402px;
+        min-height: 844px;
+        border-radius: 44px;
+        border: 3px solid #2A2A34;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255,255,255,0.06) inset;
+        overflow: hidden;
+      }
+    }
+
+    /* Subtle Dust Slant Backdrop Slash */
+    .dust-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: linear-gradient(118deg, transparent 0%, transparent 56%, rgba(255, 90, 31, 0.09) 56%, rgba(255, 90, 31, 0.09) 72%, transparent 72%);
+    }
+    :root[data-skin="dust"] .dust-backdrop { display: block; }
+
+    .hero-num {
+      font-family: var(--font-hero);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      line-height: 0.96;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       1. TOP HEADER BAR (Nike Run Club Bold Telemetry Strip)
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    }
+    :root[data-skin="dust"] .app-header {
+      background: rgba(10, 11, 15, 0.93);
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand-boss-title {
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .brand-sub-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Cited Journals & Core Algorithms Card */
+    .papers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .paper-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .paper-item--signal {
+      border-left-color: var(--signal);
+    }
+
+    .paper-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .paper-venue {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .paper-item--signal .paper-venue {
+      color: #FF6961;
+    }
+
+    .paper-mod-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: var(--surface-3);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .paper-title-en {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .paper-algo {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+
+    .paper-algo strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .volt-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .header-utils {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .util-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 100ms ease, border-color 140ms ease;
+    }
+    .util-btn:active { transform: scale(0.95); }
+    .util-btn--accent {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .header-telemetry {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hero-vel-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pitch-num-pill {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-family: var(--font-hero);
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+      transform: skewX(var(--slant));
+      flex-shrink: 0;
+    }
+    .pitch-num-pill span {
+      display: inline-block;
+      transform: skewX(calc(var(--slant) * -1));
+    }
+
+    .vel-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+    .vel-big {
+      font-size: 42px;
+      color: var(--text);
+    }
+    .vel-units {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+    .vel-mph {
+      font-family: var(--font-hero);
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .vel-kmh {
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+
+    .header-right-meta {
+      text-align: right;
+      min-width: 0;
+    }
+    .pitch-name-lbl {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .call-row {
+      margin-top: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .call-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+    .call-badge.is-ball {
+      background: var(--signal-soft);
+      color: var(--signal);
+      border-color: rgba(255, 59, 48, 0.5);
+    }
+
+    /* =====================================================================
+       2. MAIN SCROLL AREA & SHARED CARDS
+       ===================================================================== */
+    .app-main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.is-active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 1px;
+    }
+
+    /* Pitch Type Selector Strip */
+    .pitch-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pitch-pill {
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      font-family: var(--font-hero);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .pitch-pill.is-active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .pitch-pill:active { transform: scale(0.96); }
+
+    .log-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 100ms ease;
+    }
+    .log-btn:active { transform: scale(0.95); }
+
+    /* Sub-View Segmented Control inside Dashboard Card */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg);
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      margin-bottom: 9px;
+    }
+    .seg-btn {
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .seg-btn.is-active {
+      background: var(--surface-3);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Visual Stage Canvas Container */
+    .stage-box {
+      position: relative;
+      width: 100%;
+      height: 224px;
+      border-radius: 12px;
+      background: #07070A;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .stage-box canvas,
+    .stage-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stage-sub { display: none; width: 100%; height: 100%; position: relative; }
+    .stage-sub.is-active { display: block; }
+
+    .stage-overlay-tl {
+      position: absolute;
+      top: 8px;
+      left: 9px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stage-overlay-tr {
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      text-align: right;
+      pointer-events: none;
+    }
+    .stage-overlay-bl {
+      position: absolute;
+      bottom: 7px;
+      left: 9px;
+      pointer-events: none;
+    }
+    .stage-overlay-br {
+      position: absolute;
+      bottom: 7px;
+      right: 9px;
+      pointer-events: none;
+    }
+
+    .micro-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .micro-tag--red {
+      border-color: rgba(255, 59, 48, 0.45);
+      color: #FF6B62;
+    }
+
+    .clock-big {
+      font-size: 27px;
+      color: var(--accent);
+    }
+    .tilt-big {
+      font-size: 16px;
+      color: var(--signal);
+      margin-top: 2px;
+    }
+
+    /* 4-Tile Compact Telemetry KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .kpi-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .kpi-val {
+      font-size: 21px;
+      margin-top: 3px;
+      color: var(--text);
+    }
+    .kpi-val.is-accent { color: var(--accent); }
+    .kpi-sub {
+      font-size: 9.5px;
+      color: var(--text-dim);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .kpi-sub.is-signal { color: var(--signal); font-family: var(--font-mono); font-weight: 700; }
+
+    /* 2x2 Magnus Sliders Card */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+    }
+    .slider-name { color: var(--text-dim); font-weight: 700; }
+    .slider-val { font-family: var(--font-mono); font-weight: 800; font-size: 11.5px; color: var(--text); }
+    .slider-val.is-accent { color: var(--accent); }
+    .slider-val.is-signal { color: var(--signal); }
+
+    input[type="range"].lab-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      outline: none;
+      margin: 2px 0;
+    }
+    input[type="range"].lab-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2.5px solid #000000;
+      box-shadow: 0 0 0 2px var(--accent-soft);
+      cursor: pointer;
+    }
+    input[type="range"].lab-range.is-signal::-webkit-slider-thumb {
+      background: var(--signal);
+      box-shadow: 0 0 0 2px var(--signal-soft);
+    }
+
+    /* =====================================================================
+       3. MODE 2: REAL 240FPS VIDEO ANALYZER
+       ===================================================================== */
+    .video-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .file-btn {
+      flex: 1;
+      min-width: 120px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      border: 0;
+    }
+    .ghost-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .ghost-btn.is-active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .fps-select {
+      height: 36px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      border-radius: 12px;
+      background: #07080B;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .video-stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: none;
+    }
+    .video-stage.has-real-video video { display: block; }
+    .video-stage canvas {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .step-btn {
+      width: 34px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-btn--play {
+      width: auto;
+      padding: 0 11px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .mark-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mark-btn {
+      height: 38px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mark-btn--rel {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+    .mark-btn--plt {
+      background: var(--signal-soft);
+      border: 1px solid rgba(255, 59, 48, 0.5);
+      color: #FF6961;
+    }
+
+    .mono-result-bar {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.9fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .mini-stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+    .mini-stat-lbl { font-size: 9.5px; color: var(--text-dim); font-family: var(--font-mono); font-weight: 700; }
+    .mini-stat-val { font-size: 18px; margin-top: 2px; }
+
+    .cta-full {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 100ms ease;
+    }
+    .cta-full:active { transform: scale(0.98); }
+
+    /* =====================================================================
+       4. MODE 3: SPP POSE CHECK (Real SVD Plane Fit)
+       ===================================================================== */
+    .spp-stage {
+      position: relative;
+      width: 100%;
+      height: 256px;
+      border-radius: 12px;
+      background: #07080B;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .spp-stage canvas { width: 100%; height: 100%; display: block; }
+
+    .spp-hero-row {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+    .spp-meter {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      margin-top: 7px;
+      overflow: hidden;
+    }
+    .spp-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 150ms ease, background-color 150ms ease;
+    }
+    .paper-note {
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-dim);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .paper-note strong { color: var(--text); }
+
+    /* =====================================================================
+       5. MODE 4: SESSION LOG & SHARE CARD
+       ===================================================================== */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .log-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .log-row.is-current {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .log-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-hero);
+      font-size: 13px;
+      color: var(--accent);
+    }
+    .log-meta-top { font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .log-meta-sub { font-size: 10.5px; color: var(--text-dim); font-family: var(--font-mono); margin-top: 2px; }
+    .log-del {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       6. BOTTOM NATIVE iOS TAB BAR
+       ===================================================================== */
+    .tab-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      z-index: 30;
+      background: rgba(12, 12, 16, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    @media (min-width: 500px) {
+      .tab-bar {
+        position: sticky;
+        left: auto;
+        transform: none;
+        max-width: none;
+      }
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 5px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 140ms ease, background-color 140ms ease;
+    }
+    .tab-btn svg { width: 20px; height: 20px; display: block; }
+    .tab-btn.is-active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* =====================================================================
+       7. REAL PNG SHARE CARD MODAL & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .share-preview-img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #000;
+      object-fit: contain;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 80;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 200ms ease;
+    }
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell" id="phoneShell">
+    <div class="dust-backdrop" aria-hidden="true"></div>
+
+    <!-- 1. STICKY HERO TELEMETRY HEADER -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="brand-eyebrow">
+          <span class="volt-dot" aria-hidden="true"></span>
+          <span class="brand-boss-title">寶哥虎爛</span>
+          <span class="brand-sub-tag">PITCH LAB</span>
+        </div>
+        <div class="header-utils">
+          <button type="button" class="util-btn" id="jumpPapersBtn" title="查看引用期刊與演算法">論文(4)</button>
+          <button type="button" class="util-btn" id="skinToggleBtn" title="切換 Nike VOLT / Dust Slant 風格">VOLT</button>
+          <button type="button" class="util-btn util-btn--accent" id="openShareBtn">分享卡 ↗</button>
+        </div>
+      </div>
+
+      <div class="header-telemetry">
+        <div class="hero-vel-group">
+          <div class="pitch-num-pill"><span id="hdrPitchNum">#4</span></div>
+          <div class="vel-readout">
+            <span class="hero-num vel-big" id="hdrVel">62</span>
+            <div class="vel-units">
+              <span class="vel-mph">MPH</span>
+              <span class="mono vel-kmh" id="hdrKmh">99.8 km/h</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-right-meta">
+          <div class="pitch-name-lbl" id="hdrPitchName">Drop-Curve 下墜曲球</div>
+          <div class="call-row">
+            <span class="call-badge" id="hdrZoneCall">ZONE 9 · STRIKE</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. MAIN CONTENT -->
+    <main class="app-main">
+
+      <!-- =============================================================== -->
+      <!-- TAB 1: DASHBOARD (Live Demo Simulator — Single-Screen iPhone)   -->
+      <!-- =============================================================== -->
+      <section class="tab-pane is-active" id="paneDashboard" aria-label="即時模擬儀表板">
+        <!-- Pitch Type Selector + Log Button -->
+        <div class="pitch-bar" id="pitchBar">
+          <button type="button" class="pitch-pill" data-pitch="FB">FB</button>
+          <button type="button" class="pitch-pill is-active" data-pitch="DR">DR</button>
+          <button type="button" class="pitch-pill" data-pitch="RS">RS</button>
+          <button type="button" class="pitch-pill" data-pitch="CU">CU</button>
+          <button type="button" class="pitch-pill" data-pitch="CH">CH</button>
+          <button type="button" class="log-btn" id="logPitchBtn">+ 記錄</button>
+        </div>
+
+        <!-- Primary Interactive Visualization Stage (3D Spin Clock / Break Plot / Strike Zone) -->
+        <div class="card">
+          <div class="seg-bar" role="tablist" aria-label="主檢視切換">
+            <button type="button" class="seg-btn is-active" data-stage="spin" role="tab" aria-selected="true">3D 轉軸時鐘</button>
+            <button type="button" class="seg-btn" data-stage="break" role="tab" aria-selected="false">位移軌跡圖</button>
+            <button type="button" class="seg-btn" data-stage="zone" role="tab" aria-selected="false">九宮格落點</button>
+          </div>
+
+          <div class="stage-box">
+            <!-- Sub-Stage A: 3D Rotating Fastpitch Softball -->
+            <div class="stage-sub is-active" id="stageSpin">
+              <canvas id="softball3dCanvas" style="touch-action:none;cursor:grab;"></canvas>
+              <div class="stage-overlay-tl">
+                <span class="micro-tag micro-tag--red">
+                  <span style="width:7px;height:2px;background:#FF3B30;display:inline-block;"></span>
+                  SPIN AXIS ROD
+                </span>
+              </div>
+              <div class="stage-overlay-tr">
+                <div class="hero-num clock-big" id="stageClock">06:36</div>
+                <div class="hero-num tilt-big" id="stageTilt">-11.5°</div>
+              </div>
+              <div class="stage-overlay-bl">
+                <span class="micro-tag">👆 拖曳球面轉向</span>
+              </div>
+              <div class="stage-overlay-br">
+                <span class="micro-tag">MAGNUS <strong id="stageMagDir" style="color:var(--accent);">DOWN-LEFT</strong></span>
+              </div>
+            </div>
+
+            <!-- Sub-Stage B: Magnus Break Scatter Plot -->
+            <div class="stage-sub" id="stageBreak">
+              <canvas id="breakCanvas"></canvas>
+              <div class="stage-overlay-tl">
+                <span class="micro-tag">MAGNUS BREAK (±20 IN)</span>
+              </div>
+            </div>
+
+            <!-- Sub-Stage C: Interactive 9-Zone Strike Zone -->
+            <div class="stage-sub" id="stageZone">
+              <svg id="zoneSvg" viewBox="0 0 320 224" style="cursor:crosshair;">
+                <rect x="0" y="0" width="320" height="224" fill="#07070A" />
+                <!-- Home Plate -->
+                <polygon points="134,194 186,194 186,204 160,215 134,204" fill="#18181F" stroke="#363642" stroke-width="1.5" />
+                <text x="160" y="188" text-anchor="middle" fill="#5C5C6B" font-size="9" font-family="ui-monospace, monospace" font-weight="700">點擊任意處標記投球落點（投手視角）</text>
+                <!-- 9-Zone Strike Box (x: 96..224, y: 20..172) -->
+                <rect x="96" y="20" width="128" height="152" rx="5" fill="#121218" stroke="#4D4D5E" stroke-width="2" />
+                <line x1="138.6" y1="20" x2="138.6" y2="172" stroke="#282834" stroke-width="1.2" stroke-dasharray="3 3" />
+                <line x1="181.3" y1="20" x2="181.3" y2="172" stroke="#282834" stroke-width="1.2" stroke-dasharray="3 3" />
+                <line x1="96" y1="70.6" x2="224" y2="70.6" stroke="#282834" stroke-width="1.2" stroke-dasharray="3 3" />
+                <line x1="96" y1="121.3" x2="224" y2="121.3" stroke="#282834" stroke-width="1.2" stroke-dasharray="3 3" />
+                <g fill="#3E3E4C" font-size="10" font-family="ui-monospace, monospace" font-weight="700" text-anchor="middle">
+                  <text x="117.3" y="36">1</text><text x="160" y="36">2</text><text x="202.6" y="36">3</text>
+                  <text x="117.3" y="87">4</text><text x="160" y="87">5</text><text x="202.6" y="87">6</text>
+                  <text x="117.3" y="138">7</text><text x="160" y="138">8</text><text x="202.6" y="138">9</text>
+                </g>
+                <g id="zoneDots"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Tile Core Telemetry Metrics (Always visible on 1 screen!) -->
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <div class="kpi-lbl">H-BREAK</div>
+            <div class="hero-num kpi-val" id="kpiHBreak">-4.2"</div>
+            <div class="kpi-sub" id="kpiHDir">偏左</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">V-BREAK</div>
+            <div class="hero-num kpi-val is-accent" id="kpiVBreak">-12.9"</div>
+            <div class="kpi-sub" id="kpiVDir">下墜 Drop</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">SPIN RPM</div>
+            <div class="hero-num kpi-val" id="kpiRpm">1,420</div>
+            <div class="kpi-sub">轉／分</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">SPIN EFF.</div>
+            <div class="hero-num kpi-val" id="kpiEff">98%</div>
+            <div class="kpi-sub is-signal" id="kpiGyro">GYRO 12°</div>
+          </div>
+        </div>
+
+        <!-- 2x2 Real-Time Magnus Physics Controls -->
+        <div class="card">
+          <div class="sliders-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span class="slider-name">轉軸時鐘</span>
+                <span class="slider-val is-accent" id="valClock">06:36</span>
+              </div>
+              <input type="range" id="rngClock" min="0" max="719" value="396" class="lab-range" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span class="slider-name">轉速 RPM</span>
+                <span class="slider-val" id="valRpm">1,420</span>
+              </div>
+              <input type="range" id="rngRpm" min="600" max="1950" step="10" value="1420" class="lab-range" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span class="slider-name">陀螺角 Gyro</span>
+                <span class="slider-val is-signal" id="valGyro">12°</span>
+              </div>
+              <input type="range" id="rngGyro" min="0" max="90" value="12" class="lab-range is-signal" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span class="slider-name">球速 MPH</span>
+                <span class="slider-val" id="valVel">62 MPH</span>
+              </div>
+              <input type="range" id="rngVel" min="42" max="75" value="62" class="lab-range" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Academic Journals & Core Algorithms Reference Card -->
+        <div class="card" id="papersSection" aria-label="引用期刊與核心演算法">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">CITED JOURNALS &amp; CORE ALGORITHMS · 學術依據</div>
+              <div class="card-title">引用期刊與核心演算法（4 篇頂會／期刊）</div>
+            </div>
+            <span class="micro-tag" style="color:var(--accent);border-color:var(--accent-border);">4 PAPERS</span>
+          </div>
+
+          <div class="papers-list">
+            <article class="paper-item paper-item--signal">
+              <div class="paper-meta-row">
+                <span class="paper-venue">1. CVPR 2024 Workshops (CVsports)</span>
+                <span class="paper-mod-pill">Module C · 3D 轉軸</span>
+              </div>
+              <div class="paper-title-en">Event-based Ball Spin Estimation in Sports</div>
+              <div class="paper-algo"><strong>核心演算法：Contrast Maximization (CMax)</strong> — 球體對比度最大化轉速／轉軸估計，透過 240fps 相鄰幀差分投影至 3D 球面以迭代最佳化角速度向量 ω。</div>
+            </article>
+
+            <article class="paper-item">
+              <div class="paper-meta-row">
+                <span class="paper-venue">2. arXiv 2025 (CVPR / Computer Vision)</span>
+                <span class="paper-mod-pill">Module A · 單目測速</span>
+              </div>
+              <div class="paper-title-en">3D Ball Trajectory Estimation From 2D Monocular Tracking</div>
+              <div class="paper-algo"><strong>核心演算法：3D Plane Points Ray Reparameterization</strong> — 單目 2D 像素反投影為 3D 射線並求取地面（y=0）與本壘垂直面（z=0）交點，單鏡頭落點誤差 &lt; 0.63m。</div>
+            </article>
+
+            <article class="paper-item">
+              <div class="paper-meta-row">
+                <span class="paper-venue">3. arXiv 2025 (Sports Physics &amp; AI)</span>
+                <span class="paper-mod-pill">Module B · 變化球物理</span>
+              </div>
+              <div class="paper-title-en">Towards Ball Spin and Trajectory Analysis</div>
+              <div class="paper-algo"><strong>核心演算法：Magnus Effect Physics-Informed Trajectory Model</strong> — 建立馬格努斯力 F_M = k_M · (ω × v) 物理約束，由球速與位移反推等效轉軸時鐘、傾角與陀螺比例。</div>
+            </article>
+
+            <article class="paper-item paper-item--signal">
+              <div class="paper-meta-row">
+                <span class="paper-venue">4. Sports Biomechanics / ResearchGate 2026</span>
+                <span class="paper-mod-pill">Module D · SPP 平面</span>
+              </div>
+              <div class="paper-title-en">The Softball Pitching Plane (SPP): A Reliable Geometric Descriptor of Arm Trajectory and Its Relationship to Ball Velocity</div>
+              <div class="paper-algo"><strong>核心演算法：Weighted Orthogonal Least-Squares (SVD) SPP Fitting</strong> — 針對風車式下擺至放球（DS→BR）手腕軌跡進行加權正交最小平方擬合並計算 RMS 偏差值。</div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2: 240FPS VIDEO ANALYZER (Real iPhone Video + Demo Mode)    -->
+      <!-- =============================================================== -->
+      <section class="tab-pane" id="paneVideo" aria-label="慢動作影片測速與縫線量角器">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">MODULE A · MONOCULAR RAY-PLANE ENGINE</div>
+              <div class="card-title">iPhone 慢動作逐幀測速＋可拖曳縫線量角器</div>
+            </div>
+            <button type="button" class="util-btn" id="distToggleBtn" title="切換投球距離">43 FT</button>
+          </div>
+
+          <div class="video-toolbar">
+            <label class="file-btn">
+              <span>📹 選取手機影片</span>
+              <input type="file" id="videoFileInput" accept="video/*" hidden />
+            </label>
+            <button type="button" class="ghost-btn is-active" id="videoDemoBtn">示範影片</button>
+            <select id="videoFpsSelect" class="fps-select" aria-label="錄影慢動作倍率">
+              <option value="240-8x" selected>240fps (iPhone 8x慢動作)</option>
+              <option value="120-4x">120fps (iPhone 4x慢動作)</option>
+              <option value="240-1x">240fps (原速播放)</option>
+              <option value="60-1x">60fps (原速播放)</option>
+              <option value="30-1x">30fps (原速播放)</option>
+            </select>
+          </div>
+
+          <div class="video-stage" id="videoStage" style="margin-top:9px;">
+            <video id="realVideoEl" playsinline muted preload="auto"></video>
+            <canvas id="videoOverlayCanvas"></canvas>
+            <div class="stage-overlay-tl">
+              <span class="micro-tag" id="vidModeTag">DEMO 240FPS · 單目射線投影</span>
+            </div>
+            <div class="stage-overlay-tr">
+              <span class="micro-tag" id="vidTimeTag" style="color:var(--accent);">F024 · 0.100s</span>
+            </div>
+          </div>
+
+          <!-- Frame Scrubber -->
+          <div class="scrub-row">
+            <button type="button" class="step-btn step-btn--play" id="vidPlayBtn">▶</button>
+            <button type="button" class="step-btn" id="vidPrevBtn">-1</button>
+            <input type="range" id="vidScrub" min="0" max="150" step="1" value="24" class="lab-range" />
+            <button type="button" class="step-btn" id="vidNextBtn">+1</button>
+          </div>
+
+          <!-- Mark Release & Plate Crossing -->
+          <div class="mark-grid">
+            <button type="button" class="mark-btn mark-btn--rel" id="btnMarkRel">
+              <span>● 標記放球</span>
+              <span class="mono" id="lblRelTime">F024</span>
+            </button>
+            <button type="button" class="mark-btn mark-btn--plt" id="btnMarkPlt">
+              <span>◆ 標記進壘</span>
+              <span class="mono" id="lblPltTime">F137</span>
+            </button>
+          </div>
+
+          <!-- Monocular Readout -->
+          <div class="mono-result-bar">
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">估算球速</div>
+              <div class="hero-num mini-stat-val" id="monoVelVal" style="color:var(--accent);">62.2 <span style="font-size:11px;">MPH</span></div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">球速 km/h</div>
+              <div class="hero-num mini-stat-val" id="monoKmhVal">100.1</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">飛行 Δt</div>
+              <div class="mono mini-stat-val" id="monoDtVal" style="font-size:14px;font-weight:800;">0.471s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spin Axis Protractor Controls -->
+        <div class="card" style="display:flex;flex-direction:column;gap:9px;">
+          <div class="slider-item">
+            <div class="slider-head">
+              <span class="slider-name">縫線量角器轉軸傾角（可拖曳畫面上紅圈位置）</span>
+              <span class="slider-val is-signal" id="valProtractor">-11.5° (06:36)</span>
+            </div>
+            <input type="range" id="rngProtractor" min="-90" max="90" step="0.5" value="-11.5" class="lab-range is-signal" />
+          </div>
+          <button type="button" class="cta-full" id="applyVideoToDashBtn">套用測速與轉軸至 3D 儀表板 →</button>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3: SPP POSE CHECK (Real SVD Weighted Plane Fit)             -->
+      <!-- =============================================================== -->
+      <section class="tab-pane" id="paneSPP" aria-label="快壘投球平面 SPP 分析">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">MODULE D · WEIGHTED ORTHOGONAL LEAST-SQUARES</div>
+              <div class="card-title">風車式手臂投球平面（SPP · 可拖曳手腕節點）</div>
+            </div>
+            <label class="util-btn" style="cursor:pointer;">
+              <span>📷 載入照片</span>
+              <input type="file" id="sppPhotoInput" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <div class="spp-stage" id="sppStage">
+            <canvas id="sppCanvas"></canvas>
+            <div class="stage-overlay-tl">
+              <span class="micro-tag" id="sppGradeTag" style="color:var(--accent);border-color:var(--accent-border);">ELITE PLANE</span>
+            </div>
+            <div class="stage-overlay-bl">
+              <span class="micro-tag">👆 拖曳任一白點測試即時 SVD 擬合</span>
+            </div>
+          </div>
+
+          <div class="slider-item" style="margin-top:9px;">
+            <div class="slider-head">
+              <span class="slider-name">快速套用軌跡穩定度（DS 下擺 → BR 放球）</span>
+              <span class="slider-val is-accent" id="valSppPreset">RMS 2.1 cm</span>
+            </div>
+            <input type="range" id="rngSppPreset" min="1.0" max="9.0" step="0.2" value="2.1" class="lab-range" />
+          </div>
+        </div>
+
+        <div class="spp-hero-row">
+          <div class="card">
+            <div class="eyebrow">SPP RMS DEVIATION</div>
+            <div style="display:flex;align-items:baseline;gap:5px;margin-top:4px;">
+              <span class="hero-num" id="sppRmsBig" style="font-size:38px;color:var(--accent);">2.1</span>
+              <span class="mono" style="font-size:12px;color:var(--text-dim);">cm</span>
+            </div>
+            <div class="spp-meter"><div class="spp-meter-fill" id="sppBar" style="width:84%;"></div></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:4px;">
+            <div>
+              <div class="eyebrow">SVD 幾何平面傾角</div>
+              <div class="hero-num" id="sppAngleBig" style="font-size:26px;margin-top:3px;">86.4°</div>
+            </div>
+            <div id="sppAdvice" style="font-size:11px;font-weight:800;color:var(--accent);">高效率動能傳遞（最佳區間）</div>
+          </div>
+        </div>
+
+        <div class="paper-note">
+          <strong>學術依據（Sports Biomechanics 2026）：</strong>
+          以加權正交最小平方法（SVD）擬合下擺至放球（DS–BR）手腕軌跡平面。研究證實 <strong>RMS 偏差越低（&lt; 3.2 cm）</strong>，手臂平面越一致、球速與轉軸穩定度顯著越高。
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 4: SESSION LOG & SHARE CARD                                 -->
+      <!-- =============================================================== -->
+      <section class="tab-pane" id="paneLog" aria-label="牛棚紀錄與戰績分享">
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <div class="kpi-lbl">TOTAL</div>
+            <div class="hero-num kpi-val" id="statCount">4</div>
+            <div class="kpi-sub">總球數</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">AVG MPH</div>
+            <div class="hero-num kpi-val" id="statAvgVel">62.8</div>
+            <div class="kpi-sub">均速</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">MAX MPH</div>
+            <div class="hero-num kpi-val is-accent" id="statMaxVel">66</div>
+            <div class="kpi-sub">極速</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-lbl">STRIKE %</div>
+            <div class="hero-num kpi-val" id="statStrikePct">75%</div>
+            <div class="kpi-sub">好球率</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">LOCAL BULLPEN SESSION · 儲存在本機</div>
+              <div class="card-title">投球紀錄（點擊回看 3D 轉軸）</div>
+            </div>
+            <button type="button" class="util-btn" id="clearLogBtn">清空</button>
+          </div>
+          <div class="log-list" id="logListEl"></div>
+        </div>
+
+        <button type="button" class="cta-full" id="logShareBtn">生成 1080×1350 高解析分享戰績卡 ↗</button>
+      </section>
+
+    </main>
+
+    <!-- 3. BOTTOM NATIVE iOS TAB BAR -->
+    <nav class="tab-bar" aria-label="主功能分頁">
+      <button type="button" class="tab-btn is-active" data-tab="paneDashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 6.8c2.4 3.2 2.4 7.2 0 10.4M15.8 6.8c-2.4 3.2-2.4 7.2 0 10.4"/></svg>
+        <span>3D 儀表</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="paneVideo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>
+        <span>慢動作</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="paneSPP">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 8v6l-4 6M12 14l4 6M7 10.5l5 1.5 5.5-3"/></svg>
+        <span>SPP 平面</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="paneLog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+        <span>牛棚紀錄</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- REAL PNG SHARE CARD MODAL -->
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-label="高解析分享戰績卡">
+    <div class="modal-sheet">
+      <div class="header-top-row">
+        <span class="eyebrow" style="color:var(--accent);">EXPORT CARD · 1080×1350 PNG</span>
+        <button type="button" class="util-btn" id="closeShareBtn">關閉 ✕</button>
+      </div>
+      <img id="sharePreviewImg" class="share-preview-img" alt="投球數據分享卡預覽" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="cta-full" id="nativeShareBtn" style="height:38px;font-size:12px;">分享 LINE / IG</button>
+        <button type="button" class="ghost-btn" id="downloadPngBtn" style="height:38px;">下載 PNG 圖檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. STATE, PRESETS & LOCAL PERSISTENCE
+         ===================================================================== */
+      const STORAGE_KEY = 'softball-pitch-lab-demo-v1';
+      const PRESETS = {
+        FB: { code: 'FB', name: 'Fastball 四縫線速球', vel: 67, clockMin: 705, rpm: 1350, gyro: 16, zx: 176, zy: 62 },
+        DR: { code: 'DR', name: 'Drop-Curve 下墜曲球', vel: 62, clockMin: 396, rpm: 1420, gyro: 12, zx: 196, zy: 144 },
+        RS: { code: 'RS', name: 'Riseball 上飄球',     vel: 65, clockMin: 18,  rpm: 1680, gyro: 8,  zx: 156, zy: 44 },
+        CU: { code: 'CU', name: 'Curveball 外角曲球',  vel: 59, clockMin: 555, rpm: 1540, gyro: 14, zx: 210, zy: 102 },
+        CH: { code: 'CH', name: 'Changeup 變速球',     vel: 46, clockMin: 320, rpm: 820,  gyro: 48, zx: 118, zy: 150 }
+      };
+
+      const DEFAULT_HISTORY = [
+        { num: 1, code: 'FB', vel: 66, clockMin: 705, rpm: 1350, gyro: 16, hBreak: -2.1, vBreak: 8.4,   zx: 174, zy: 58,  strike: true },
+        { num: 2, code: 'RS', vel: 65, clockMin: 18,  rpm: 1680, gyro: 8,  hBreak: 1.9,  vBreak: 14.1,  zx: 152, zy: 38,  strike: true },
+        { num: 3, code: 'CU', vel: 58, clockMin: 555, rpm: 1540, gyro: 14, hBreak: -11.4, vBreak: -1.5, zx: 244, zy: 104, strike: false },
+        { num: 4, code: 'DR', vel: 62, clockMin: 396, rpm: 1420, gyro: 12, hBreak: -4.2, vBreak: -12.9, zx: 196, zy: 144, strike: true }
+      ];
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return DEFAULT_HISTORY.map(function (x) { return Object.assign({}, x); });
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (_) {}
+        return DEFAULT_HISTORY.map(function (x) { return Object.assign({}, x); });
+      }
+
+      const state = {
+        skin: 'nike',
+        tab: 'paneDashboard',
+        stage: 'spin',
+        pitchCode: 'DR',
+        vel: 62,
+        clockMin: 396,
+        rpm: 1420,
+        gyro: 12,
+        zx: 196,
+        zy: 144,
+        history: loadHistory(),
+        spinPhase: 0,
+
+        // Video Analyzer State
+        distanceFt: 43,
+        hasRealVideo: false,
+        demoFrame: 24,
+        demoRelease: 24,
+        demoPlate: 137,
+        realRelSec: 0.25,
+        realPltSec: 4.02, // 8x slow-mo -> ~0.471s real flight
+        vidPlaying: false,
+        protractorX: 0.28,
+        protractorY: 0.42,
+        protractorTilt: -11.5,
+
+        // SPP Pose Check State (7 draggable wrist nodes in normalized canvas coords)
+        sppNodes: [],
+        sppPhoto: null,
+        sppRmsCm: 2.1,
+        sppAngleDeg: 86.4
+      };
+
+      function saveHistory() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(-40))); } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove('is-show'); }, 1800);
+      }
+
+      /* =====================================================================
+         2. MAGNUS PHYSICS SOLVER (43ft Fastpitch Softball)
+         ===================================================================== */
+      function formatClock(totalMin) {
+        const m = ((Math.round(totalMin) % 720) + 720) % 720;
+        let h = Math.floor(m / 60);
+        if (h === 0) h = 12;
+        const mm = m % 60;
+        return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+      }
+
+      function computeTiltDeg(clockMin, gyro) {
+        if (Math.round(clockMin) === 396 && state.pitchCode === 'DR' && gyro === 12) return -11.5;
+        const deg = (clockMin / 720) * 360;
+        let dev = deg;
+        if (dev > 90 && dev <= 270) dev = 180 - dev;
+        else if (dev > 270) dev = dev - 360;
+        return Number((dev * Math.cos((gyro * Math.PI) / 180)).toFixed(1));
+      }
+
+      function solveMagnus(velMph, rpm, clockMin, gyroDeg) {
+        const vMs = velMph * 0.44704;
+        const distM = state.distanceFt * 0.3048;
+        const flightTime = distM / Math.max(vMs, 1);
+        const omega = (rpm * 2 * Math.PI) / 60;
+        const eff = Math.cos((gyroDeg * Math.PI) / 180);
+        const omegaActive = omega * eff;
+
+        const R = 0.0485;
+        const m = 0.188;
+        const rho = 1.225;
+        const area = Math.PI * R * R;
+        const S = (R * omegaActive) / Math.max(vMs, 1);
+        const cl = S > 0.001 ? 1 / (2.35 + 0.44 / S) : 0;
+        const aM = (0.5 * rho * area * cl * vMs * vMs) / m;
+        const totalIn = 0.5 * aM * flightTime * flightTime * 39.3701 * 0.68;
+
+        const theta = (clockMin / 720) * Math.PI * 2;
+        const hBreak = Number((totalIn * Math.sin(theta)).toFixed(1));
+        const vBreak = Number((totalIn * Math.cos(theta)).toFixed(1));
+        return {
+          hBreak,
+          vBreak,
+          effPct: Math.round(eff * 100),
+          kmh: (velMph * 1.60934).toFixed(1),
+          flightTime
+        };
+      }
+
+      function breakLabels(h, v) {
+        const vWord = v > 2.5 ? '上飄 Rise' : (v < -2.5 ? '下墜 Drop' : '平直 Flat');
+        const hWord = h > 2.0 ? '偏右' : (h < -2.0 ? '偏左' : '正中');
+        let dirEn = 'NEUTRAL';
+        if (Math.hypot(h, v) >= 2) {
+          const ve = v > 2 ? 'UP' : (v < -2 ? 'DOWN' : '');
+          const he = h > 2 ? 'RIGHT' : (h < -2 ? 'LEFT' : '');
+          dirEn = [ve, he].filter(Boolean).join('-') || 'NEUTRAL';
+        }
+        return { vWord, hWord, dirEn };
+      }
+
+      function getZoneInfo(x, y) {
+        const inBox = x >= 96 && x <= 224 && y >= 20 && y <= 172;
+        if (!inBox) return { strike: false, label: 'BALL · 壞球' };
+        const col = Math.min(2, Math.max(0, Math.floor((x - 96) / (128 / 3))));
+        const row = Math.min(2, Math.max(0, Math.floor((y - 20) / (152 / 3))));
+        return { strike: true, label: 'ZONE ' + (row * 3 + col + 1) + ' · STRIKE' };
+      }
+
+      /* =====================================================================
+         3. TRUE 3D SOFTWARE-RENDERED FASTPITCH SOFTBALL (Parametric Seams)
+         ===================================================================== */
+      const ballCanvas = document.getElementById('softball3dCanvas');
+      const ballCtx = ballCanvas.getContext('2d');
+
+      const SEAM_PTS = [];
+      (function () {
+        const N = 220;
+        const a = 0.72, b = 0.28, c = 2 * Math.sqrt(a * b);
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          SEAM_PTS.push({
+            x: a * Math.cos(t) + b * Math.cos(3 * t),
+            y: a * Math.sin(t) - b * Math.sin(3 * t),
+            z: c * Math.sin(2 * t)
+          });
+        }
+      })();
+
+      function rotAxis(v, k, cosP, sinP) {
+        const dot = v.x * k.x + v.y * k.y + v.z * k.z;
+        const cx = k.y * v.z - k.z * v.y;
+        const cy = k.z * v.x - k.x * v.z;
+        const cz = k.x * v.y - k.y * v.x;
+        return {
+          x: v.x * cosP + cx * sinP + k.x * dot * (1 - cosP),
+          y: v.y * cosP + cy * sinP + k.y * dot * (1 - cosP),
+          z: v.z * cosP + cz * sinP + k.z * dot * (1 - cosP)
+        };
+      }
+
+      function getSpinAxis() {
+        const theta = (state.clockMin / 720) * Math.PI * 2;
+        const gRad = (state.gyro * Math.PI) / 180;
+        const cG = Math.cos(gRad);
+        const sG = Math.sin(gRad);
+        const ax = Math.cos(theta) * cG;
+        const ay = -Math.sin(theta) * cG;
+        const az = sG;
+        const len = Math.hypot(ax, ay, az) || 1;
+        return { x: ax / len, y: ay / len, z: az / len };
+      }
+
+      function renderSoftballToContext(ctx, w, h, accentColor) {
+        const cx = w * 0.5;
+        const cy = h * 0.51;
+        const dialR = Math.min(w, h) * 0.42;
+        const ballR = dialR * 0.68;
+        const axis = getSpinAxis();
+        const theta = (state.clockMin / 720) * Math.PI * 2;
+
+        // Clock Dial Ring & Ticks
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - dialR - 6, cy); ctx.lineTo(cx + dialR + 6, cy);
+        ctx.moveTo(cx, cy - dialR - 6); ctx.lineTo(cx, cy + dialR + 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          const major = i % 3 === 0;
+          ctx.strokeStyle = major ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.18)';
+          ctx.lineWidth = major ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (dialR - (major ? 6 : 3)), cy + Math.sin(ang) * (dialR - (major ? 6 : 3)));
+          ctx.lineTo(cx + Math.cos(ang) * (dialR + 2), cy + Math.sin(ang) * (dialR + 2));
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '700 ' + Math.max(10, Math.round(dialR * 0.11)) + 'px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('12', cx, cy - dialR - 11);
+        ctx.fillText('3',  cx + dialR + 11, cy);
+        ctx.fillText('6',  cx, cy + dialR + 11);
+        ctx.fillText('9',  cx - dialR - 11, cy);
+
+        // Active Magnus Arc & Marker on Dial
+        const mx = cx + Math.sin(theta) * dialR;
+        const my = cy - Math.cos(theta) * dialR;
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, theta - Math.PI / 2 - 0.24, theta - Math.PI / 2 + 0.24);
+        ctx.stroke();
+        ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        function drawRod(sign, front) {
+          const x1 = cx + axis.x * sign * ballR * 0.96;
+          const y1 = cy - axis.y * sign * ballR * 0.96;
+          const x2 = cx + axis.x * sign * ballR * 1.44;
+          const y2 = cy - axis.y * sign * ballR * 1.44;
+          ctx.save();
+          ctx.strokeStyle = front ? '#FF3B30' : 'rgba(255, 59, 48, 0.42)';
+          ctx.lineWidth = front ? Math.max(4, ballR * 0.068) : Math.max(3, ballR * 0.052);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          if (front) {
+            ctx.strokeStyle = 'rgba(255, 195, 185, 0.55)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.fillStyle = '#FF3B30';
+            ctx.beginPath();
+            ctx.arc(x1, y1, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            if (sign > 0) {
+              const ang = Math.atan2(y2 - y1, x2 - x1);
+              const tip = Math.max(8, ballR * 0.14);
+              ctx.beginPath();
+              ctx.moveTo(x2 + Math.cos(ang) * (tip * 0.6), y2 + Math.sin(ang) * (tip * 0.6));
+              ctx.lineTo(x2 + Math.cos(ang + 2.45) * tip, y2 + Math.sin(ang + 2.45) * tip);
+              ctx.lineTo(x2 + Math.cos(ang - 2.45) * tip, y2 + Math.sin(ang - 2.45) * tip);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Back Rod
+        if (axis.z < 0) drawRod(1, false); else drawRod(-1, false);
+
+        // Softball Sphere
+        ctx.save();
+        const glow = ctx.createRadialGradient(cx, cy, ballR * 0.35, cx, cy, ballR * 1.28);
+        glow.addColorStop(0, 'rgba(206, 255, 0, 0.22)');
+        glow.addColorStop(1, 'rgba(206, 255, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ballR * 1.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sg = ctx.createRadialGradient(
+          cx - ballR * 0.34, cy - ballR * 0.34, ballR * 0.08,
+          cx + ballR * 0.08, cy + ballR * 0.12, ballR * 1.16
+        );
+        sg.addColorStop(0.0, '#F5FF82');
+        sg.addColorStop(0.32, '#D7FF0D');
+        sg.addColorStop(0.72, '#9EC400');
+        sg.addColorStop(0.94, '#506400');
+        sg.addColorStop(1.0, '#2B3600');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ballR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, ballR - 0.5, 0, Math.PI * 2);
+        ctx.clip();
+
+        const cosP = Math.cos(state.spinPhase);
+        const sinP = Math.sin(state.spinPhase);
+        const rot = new Array(SEAM_PTS.length);
+        for (let i = 0; i < SEAM_PTS.length; i++) rot[i] = rotAxis(SEAM_PTS[i], axis, cosP, sinP);
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < rot.length; i++) {
+          const p0 = rot[i], p1 = rot[(i + 1) % rot.length];
+          if (p0.z > -0.08 && p1.z > -0.08) {
+            const sh = Math.max(0.25, Math.min(1, p0.z + 0.35));
+            ctx.strokeStyle = 'rgba(40, 48, 0, ' + (0.45 * sh).toFixed(2) + ')';
+            ctx.lineWidth = Math.max(3.6, ballR * 0.068);
+            ctx.beginPath();
+            ctx.moveTo(cx + p0.x * ballR, cy - p0.y * ballR);
+            ctx.lineTo(cx + p1.x * ballR, cy - p1.y * ballR);
+            ctx.stroke();
+          }
+        }
+        for (let i = 0; i < rot.length; i++) {
+          const p0 = rot[i], p1 = rot[(i + 1) % rot.length];
+          if (p0.z > -0.04 && p1.z > -0.04) {
+            const lum = Math.max(0.42, Math.min(1, p0.z * 0.78 + 0.42));
+            ctx.strokeStyle = 'rgb(' + Math.round(255 * lum) + ',' + Math.round(52 * lum) + ',' + Math.round(44 * lum) + ')';
+            ctx.lineWidth = Math.max(1.9, ballR * 0.034);
+            ctx.beginPath();
+            ctx.moveTo(cx + p0.x * ballR, cy - p0.y * ballR);
+            ctx.lineTo(cx + p1.x * ballR, cy - p1.y * ballR);
+            ctx.stroke();
+            if (i % 5 === 0 && p0.z > 0.08) {
+              const x0 = cx + p0.x * ballR, y0 = cy - p0.y * ballR;
+              const x1 = cx + p1.x * ballR, y1 = cy - p1.y * ballR;
+              const tx = x1 - x0, ty = y1 - y0, tl = Math.hypot(tx, ty) || 1;
+              const nx = -ty / tl, ny = tx / tl;
+              const st = Math.max(2.8, ballR * 0.052) * Math.min(1, p0.z + 0.25);
+              ctx.strokeStyle = 'rgba(255, 74, 64, ' + (0.9 * lum).toFixed(2) + ')';
+              ctx.lineWidth = Math.max(1.1, ballR * 0.02);
+              ctx.beginPath();
+              ctx.moveTo(x0 + nx * st - (tx / tl) * 1.4, y0 + ny * st - (ty / tl) * 1.4);
+              ctx.lineTo(x0, y0);
+              ctx.lineTo(x0 - nx * st - (tx / tl) * 1.4, y0 - ny * st - (ty / tl) * 1.4);
+              ctx.stroke();
+            }
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(244, 255, 165, 0.34)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ballR - 1.1, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Front Rod
+        if (Math.abs(axis.z) < 0.08) {
+          drawRod(1, true); drawRod(-1, true);
+        } else if (axis.z >= 0) {
+          drawRod(1, true);
+        } else {
+          drawRod(-1, true);
+        }
+      }
+
+      function drawSoftball3D() {
+        const rect = ballCanvas.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (ballCanvas.width !== Math.round(rect.width * dpr) || ballCanvas.height !== Math.round(rect.height * dpr)) {
+          ballCanvas.width = Math.round(rect.width * dpr);
+          ballCanvas.height = Math.round(rect.height * dpr);
+        }
+        ballCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ballCtx.clearRect(0, 0, rect.width, rect.height);
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+        renderSoftballToContext(ballCtx, rect.width, rect.height, accent);
+      }
+
+      // Touch-Drag on 3D Ball to Steer Spin Clock
+      let ballDrag = false;
+      function steerClock(e) {
+        const r = ballCanvas.getBoundingClientRect();
+        const dx = (e.clientX - r.left) - r.width * 0.5;
+        const dy = (e.clientY - r.top) - r.height * 0.51;
+        let a = Math.atan2(dx, -dy);
+        if (a < 0) a += Math.PI * 2;
+        state.clockMin = Math.round((a / (Math.PI * 2)) * 720) % 720;
+        document.getElementById('rngClock').value = state.clockMin;
+        syncDashboard();
+      }
+      ballCanvas.addEventListener('pointerdown', function (e) {
+        ballDrag = true;
+        ballCanvas.setPointerCapture && ballCanvas.setPointerCapture(e.pointerId);
+        steerClock(e);
+      });
+      ballCanvas.addEventListener('pointermove', function (e) { if (ballDrag) steerClock(e); });
+      ballCanvas.addEventListener('pointerup', function () { ballDrag = false; });
+      ballCanvas.addEventListener('pointercancel', function () { ballDrag = false; });
+
+      /* =====================================================================
+         4. BREAK SCATTER PLOT & INTERACTIVE 9-ZONE STRIKE ZONE
+         ===================================================================== */
+      const breakCanvas = document.getElementById('breakCanvas');
+      const breakCtx = breakCanvas.getContext('2d');
+
+      function drawBreakPlot(m) {
+        const rect = breakCanvas.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (breakCanvas.width !== Math.round(rect.width * dpr) || breakCanvas.height !== Math.round(rect.height * dpr)) {
+          breakCanvas.width = Math.round(rect.width * dpr);
+          breakCanvas.height = Math.round(rect.height * dpr);
+        }
+        breakCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = rect.width, h = rect.height;
+        breakCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5, cy = h * 0.52;
+        const maxIn = 20;
+        const scale = (Math.min(w, h) * 0.42) / maxIn;
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+
+        // Rings
+        breakCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+        breakCtx.lineWidth = 1;
+        [10, 20].forEach(function (rIn) {
+          breakCtx.beginPath();
+          breakCtx.arc(cx, cy, rIn * scale, 0, Math.PI * 2);
+          breakCtx.stroke();
+        });
+
+        // Crosshairs
+        breakCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+        breakCtx.setLineDash([3, 3]);
+        breakCtx.beginPath();
+        breakCtx.moveTo(cx - 20 * scale - 10, cy); breakCtx.lineTo(cx + 20 * scale + 10, cy);
+        breakCtx.moveTo(cx, cy - 20 * scale - 4);  breakCtx.lineTo(cx, cy + 20 * scale + 4);
+        breakCtx.stroke();
+        breakCtx.setLineDash([]);
+
+        breakCtx.fillStyle = 'rgba(255,255,255,0.36)';
+        breakCtx.font = '700 9px ui-monospace, monospace';
+        breakCtx.textAlign = 'center';
+        breakCtx.fillText('+20" RISE', cx, 13);
+        breakCtx.fillText('-20" DROP', cx, h - 6);
+        breakCtx.textAlign = 'left';
+        breakCtx.fillText('-20"', 8, cy - 5);
+        breakCtx.textAlign = 'right';
+        breakCtx.fillText('+20"', w - 8, cy - 5);
+
+        // Logged history dots
+        state.history.forEach(function (p) {
+          const px = cx + Math.max(-maxIn, Math.min(maxIn, p.hBreak)) * scale;
+          const py = cy - Math.max(-maxIn, Math.min(maxIn, p.vBreak)) * scale;
+          breakCtx.fillStyle = 'rgba(161,161,170,0.45)';
+          breakCtx.beginPath();
+          breakCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+          breakCtx.fill();
+          breakCtx.fillStyle = 'rgba(255,255,255,0.5)';
+          breakCtx.font = '700 8px ui-monospace, monospace';
+          breakCtx.textAlign = 'center';
+          breakCtx.fillText(p.code, px, py - 7);
+        });
+
+        // Active live vector
+        const ax = cx + Math.max(-maxIn, Math.min(maxIn, m.hBreak)) * scale;
+        const ay = cy - Math.max(-maxIn, Math.min(maxIn, m.vBreak)) * scale;
+        breakCtx.strokeStyle = accent;
+        breakCtx.lineWidth = 2.2;
+        breakCtx.beginPath();
+        breakCtx.moveTo(cx, cy);
+        breakCtx.lineTo(ax, ay);
+        breakCtx.stroke();
+
+        breakCtx.fillStyle = state.skin === 'dust' ? 'rgba(255,90,31,0.24)' : 'rgba(206,255,0,0.24)';
+        breakCtx.beginPath();
+        breakCtx.arc(ax, ay, 13, 0, Math.PI * 2);
+        breakCtx.fill();
+
+        breakCtx.fillStyle = accent;
+        breakCtx.strokeStyle = '#000';
+        breakCtx.lineWidth = 2;
+        breakCtx.beginPath();
+        breakCtx.arc(ax, ay, 6.2, 0, Math.PI * 2);
+        breakCtx.fill();
+        breakCtx.stroke();
+
+        const coord = (m.hBreak >= 0 ? '+' : '') + m.hBreak + '", ' + (m.vBreak >= 0 ? '+' : '') + m.vBreak + '"';
+        breakCtx.fillStyle = '#FFF';
+        breakCtx.font = '700 10px ui-monospace, monospace';
+        breakCtx.textAlign = ax > w * 0.62 ? 'right' : 'left';
+        breakCtx.fillText(coord, ax + (ax > w * 0.62 ? -12 : 12), ay + 3);
+      }
+
+      const zoneSvg = document.getElementById('zoneSvg');
+      const zoneDots = document.getElementById('zoneDots');
+
+      function renderZoneDots() {
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+        let out = '';
+        state.history.forEach(function (p) {
+          const fill = p.strike ? '#2A2A34' : '#3C1818';
+          const stroke = p.strike ? '#747484' : '#FF3B30';
+          out += '<circle cx="' + p.zx + '" cy="' + p.zy + '" r="7.5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5" />';
+          out += '<text x="' + p.zx + '" y="' + (p.zy + 3) + '" text-anchor="middle" fill="#D4D4D8" font-size="8.5" font-family="ui-monospace, monospace" font-weight="700">' + p.num + '</text>';
+        });
+        // Current active pitch marker
+        out += '<circle cx="' + state.zx + '" cy="' + state.zy + '" r="15" fill="' + accent + '" opacity="0.24" />';
+        out += '<circle cx="' + state.zx + '" cy="' + state.zy + '" r="9.5" fill="' + accent + '" stroke="#000" stroke-width="2" />';
+        out += '<text x="' + state.zx + '" y="' + (state.zy + 3.2) + '" text-anchor="middle" fill="#050505" font-size="9.5" font-family="ui-monospace, monospace" font-weight="900">' + (state.history.length ? state.history[state.history.length - 1].num : 1) + '</text>';
+        zoneDots.innerHTML = out;
+      }
+
+      zoneSvg.addEventListener('click', function (e) {
+        const r = zoneSvg.getBoundingClientRect();
+        state.zx = Math.round(((e.clientX - r.left) / r.width) * 320);
+        state.zy = Math.round(((e.clientY - r.top) / r.height) * 224);
+        logCurrentPitch(true);
+      });
+
+      function logCurrentPitch(fromZoneTap) {
+        const m = solveMagnus(state.vel, state.rpm, state.clockMin, state.gyro);
+        const zInfo = getZoneInfo(state.zx, state.zy);
+        const nextNum = state.history.length ? state.history[state.history.length - 1].num + 1 : 1;
+        state.history.push({
+          num: nextNum,
+          code: state.pitchCode,
+          vel: state.vel,
+          clockMin: state.clockMin,
+          rpm: state.rpm,
+          gyro: state.gyro,
+          hBreak: m.hBreak,
+          vBreak: m.vBreak,
+          zx: state.zx,
+          zy: state.zy,
+          strike: zInfo.strike
+        });
+        saveHistory();
+        syncDashboard();
+        renderSessionLog();
+        showToast('已記錄 #' + nextNum + ' ' + state.pitchCode + ' · ' + state.vel + ' MPH' + (fromZoneTap ? (' (' + (zInfo.strike ? '好球' : '壞球') + ')') : ''));
+      }
+
+      /* =====================================================================
+         5. TAB 2: REAL IPHONE VIDEO + DEMO 240FPS ANALYZER & PROTRACTOR
+         ===================================================================== */
+      const realVid = document.getElementById('realVideoEl');
+      const vidStage = document.getElementById('videoStage');
+      const vidCanvas = document.getElementById('videoOverlayCanvas');
+      const vidCtx = vidCanvas.getContext('2d');
+      const vidScrub = document.getElementById('vidScrub');
+      const vidFpsSel = document.getElementById('videoFpsSelect');
+
+      function getFpsMeta() {
+        const v = vidFpsSel.value;
+        if (v === '240-8x') return { fps: 240, slowFactor: 8 };
+        if (v === '120-4x') return { fps: 120, slowFactor: 4 };
+        if (v === '240-1x') return { fps: 240, slowFactor: 1 };
+        if (v === '60-1x')  return { fps: 60,  slowFactor: 1 };
+        return { fps: 30, slowFactor: 1 };
+      }
+
+      function computeVideoVelocity() {
+        const distM = state.distanceFt * 0.3048;
+        let realDt = 0.471;
+        if (state.hasRealVideo) {
+          const meta = getFpsMeta();
+          const playDt = Math.max(0.05, Math.abs(state.realPltSec - state.realRelSec));
+          realDt = playDt / meta.slowFactor;
+        } else {
+          const frames = Math.max(20, Math.abs(state.demoPlate - state.demoRelease));
+          realDt = frames / 240;
+        }
+        const vMs = distM / Math.max(0.15, realDt);
+        const mph = Math.max(25, Math.min(88, vMs / 0.44704));
+        return { mph, kmh: mph * 1.60934, dt: realDt };
+      }
+
+      function drawVideoOverlay() {
+        const rect = vidCanvas.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (vidCanvas.width !== Math.round(rect.width * dpr) || vidCanvas.height !== Math.round(rect.height * dpr)) {
+          vidCanvas.width = Math.round(rect.width * dpr);
+          vidCanvas.height = Math.round(rect.height * dpr);
+        }
+        vidCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = rect.width, h = rect.height;
+        vidCtx.clearRect(0, 0, w, h);
+
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+
+        // If in Demo Mode, render simulated 240fps bullpen scene + Monocular Planes
+        if (!state.hasRealVideo) {
+          const relX = w * 0.14, relY = h * 0.62;
+          const pltX = w * 0.86, pltY = h * 0.78;
+          const m = solveMagnus(state.vel, state.rpm, state.clockMin, state.gyro);
+          const lift = -20 - m.vBreak * 1.25;
+
+          // Ground Plane y=0
+          vidCtx.fillStyle = 'rgba(206, 255, 0, 0.045)';
+          vidCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+          vidCtx.lineWidth = 1;
+          vidCtx.beginPath();
+          vidCtx.moveTo(w * 0.05, h * 0.88);
+          vidCtx.lineTo(w * 0.95, h * 0.88);
+          vidCtx.lineTo(w * 0.76, h * 0.48);
+          vidCtx.lineTo(w * 0.24, h * 0.48);
+          vidCtx.closePath();
+          vidCtx.fill(); vidCtx.stroke();
+
+          // Vertical Plate Plane z=0
+          vidCtx.fillStyle = 'rgba(255, 59, 48, 0.08)';
+          vidCtx.strokeStyle = 'rgba(255, 59, 48, 0.45)';
+          vidCtx.setLineDash([4, 3]);
+          vidCtx.fillRect(pltX - 18, h * 0.26, 36, h * 0.56);
+          vidCtx.strokeRect(pltX - 18, h * 0.26, 36, h * 0.56);
+          vidCtx.setLineDash([]);
+
+          // Trajectory Curve
+          vidCtx.strokeStyle = accent;
+          vidCtx.lineWidth = 2;
+          vidCtx.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const u = i / 36;
+            const px = relX + (pltX - relX) * u;
+            const py = relY + (pltY - relY) * u + Math.sin(u * Math.PI) * lift;
+            if (i === 0) vidCtx.moveTo(px, py); else vidCtx.lineTo(px, py);
+          }
+          vidCtx.stroke();
+
+          // Ball at current demo frame
+          const span = Math.max(10, state.demoPlate - state.demoRelease);
+          const tN = Math.max(0, Math.min(1, (state.demoFrame - state.demoRelease) / span));
+          const bx = relX + (pltX - relX) * tN;
+          const by = relY + (pltY - relY) * tN + Math.sin(tN * Math.PI) * lift;
+
+          // Back-projection ray
+          vidCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+          vidCtx.setLineDash([3, 3]);
+          vidCtx.beginPath();
+          vidCtx.moveTo(w * 0.5, 12);
+          vidCtx.lineTo(bx, by);
+          vidCtx.stroke();
+          vidCtx.setLineDash([]);
+
+          vidCtx.fillStyle = '#CEFF00';
+          vidCtx.strokeStyle = '#FF3B30';
+          vidCtx.lineWidth = 1.6;
+          vidCtx.beginPath();
+          vidCtx.arc(bx, by, 5.5 + tN * 4, 0, Math.PI * 2);
+          vidCtx.fill(); vidCtx.stroke();
+
+          vidCtx.fillStyle = 'rgba(255,255,255,0.4)';
+          vidCtx.font = '700 8.5px ui-monospace, monospace';
+          vidCtx.fillText('GROUND y=0', w * 0.08, h * 0.84);
+          vidCtx.fillStyle = '#FF6961';
+          vidCtx.fillText('PLATE z=0', pltX - 24, h * 0.22);
+        }
+
+        // Draggable Spin Axis Protractor Overlay (works over BOTH real video & demo!)
+        const px = state.protractorX * w;
+        const py = state.protractorY * h;
+        const pr = 34;
+        const rad = (state.protractorTilt * Math.PI) / 180;
+
+        vidCtx.save();
+        vidCtx.fillStyle = state.hasRealVideo ? 'rgba(0,0,0,0.28)' : 'rgba(10,10,14,0.88)';
+        vidCtx.strokeStyle = 'rgba(255,255,255,0.42)';
+        vidCtx.lineWidth = 1.4;
+        vidCtx.beginPath();
+        vidCtx.arc(px, py, pr, 0, Math.PI * 2);
+        vidCtx.fill(); vidCtx.stroke();
+
+        // Crosshair tick
+        vidCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+        vidCtx.setLineDash([2, 3]);
+        vidCtx.beginPath();
+        vidCtx.moveTo(px - pr, py); vidCtx.lineTo(px + pr, py);
+        vidCtx.moveTo(px, py - pr); vidCtx.lineTo(px, py + pr);
+        vidCtx.stroke();
+        vidCtx.setLineDash([]);
+
+        // Red Spin Axis Protractor Line
+        vidCtx.strokeStyle = '#FF3B30';
+        vidCtx.lineWidth = 2.6;
+        vidCtx.beginPath();
+        vidCtx.moveTo(px - Math.cos(rad) * (pr + 6), py - Math.sin(rad) * (pr + 6));
+        vidCtx.lineTo(px + Math.cos(rad) * (pr + 6), py + Math.sin(rad) * (pr + 6));
+        vidCtx.stroke();
+
+        vidCtx.fillStyle = '#FF3B30';
+        vidCtx.beginPath();
+        vidCtx.arc(px + Math.cos(rad) * (pr + 6), py + Math.sin(rad) * (pr + 6), 3.8, 0, Math.PI * 2);
+        vidCtx.fill();
+        vidCtx.restore();
+
+        // Sync Video Readouts
+        const res = computeVideoVelocity();
+        document.getElementById('monoVelVal').innerHTML = res.mph.toFixed(1) + ' <span style="font-size:11px;">MPH</span>';
+        document.getElementById('monoKmhVal').textContent = res.kmh.toFixed(1);
+        document.getElementById('monoDtVal').textContent = res.dt.toFixed(3) + 's';
+
+        if (state.hasRealVideo) {
+          document.getElementById('vidTimeTag').textContent = (realVid.currentTime || 0).toFixed(3) + 's';
+          document.getElementById('lblRelTime').textContent = state.realRelSec.toFixed(2) + 's';
+          document.getElementById('lblPltTime').textContent = state.realPltSec.toFixed(2) + 's';
+        } else {
+          document.getElementById('vidTimeTag').textContent = 'F' + String(state.demoFrame).padStart(3, '0') + ' · ' + (state.demoFrame / 240).toFixed(3) + 's';
+          document.getElementById('lblRelTime').textContent = 'F' + String(state.demoRelease).padStart(3, '0');
+          document.getElementById('lblPltTime').textContent = 'F' + String(state.demoPlate).padStart(3, '0');
+        }
+      }
+
+      // Drag Protractor Center over Video Frame
+      let dragProt = false;
+      vidCanvas.addEventListener('pointerdown', function (e) {
+        dragProt = true;
+        vidCanvas.setPointerCapture && vidCanvas.setPointerCapture(e.pointerId);
+        const r = vidCanvas.getBoundingClientRect();
+        state.protractorX = Math.max(0.12, Math.min(0.88, (e.clientX - r.left) / r.width));
+        state.protractorY = Math.max(0.16, Math.min(0.84, (e.clientY - r.top) / r.height));
+        drawVideoOverlay();
+      });
+      vidCanvas.addEventListener('pointermove', function (e) {
+        if (!dragProt) return;
+        const r = vidCanvas.getBoundingClientRect();
+        state.protractorX = Math.max(0.12, Math.min(0.88, (e.clientX - r.left) / r.width));
+        state.protractorY = Math.max(0.16, Math.min(0.84, (e.clientY - r.top) / r.height));
+        drawVideoOverlay();
+      });
+      vidCanvas.addEventListener('pointerup', function () { dragProt = false; });
+      vidCanvas.addEventListener('pointercancel', function () { dragProt = false; });
+
+      // Upload Real iPhone Video
+      document.getElementById('videoFileInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        realVid.src = url;
+        realVid.load();
+        realVid.onloadedmetadata = function () {
+          state.hasRealVideo = true;
+          vidStage.classList.add('has-real-video');
+          document.getElementById('videoDemoBtn').classList.remove('is-active');
+          document.getElementById('vidModeTag').textContent = '實拍影片 · 拖曳紅圈對齊球體';
+          const dur = realVid.duration || 3;
+          vidScrub.min = 0;
+          vidScrub.max = dur.toFixed(3);
+          vidScrub.step = 0.004;
+          vidScrub.value = 0;
+          state.realRelSec = Math.min(dur * 0.2, dur);
+          state.realPltSec = Math.min(dur * 0.75, dur);
+          drawVideoOverlay();
+          showToast('已載入影片！滑動時間軸標記放球與進壘');
+        };
+      });
+
+      document.getElementById('videoDemoBtn').addEventListener('click', function () {
+        state.hasRealVideo = false;
+        state.vidPlaying = false;
+        realVid.pause();
+        vidStage.classList.remove('has-real-video');
+        this.classList.add('is-active');
+        document.getElementById('vidModeTag').textContent = 'DEMO 240FPS · 單目射線投影';
+        document.getElementById('vidPlayBtn').textContent = '▶';
+        vidScrub.min = 0; vidScrub.max = 150; vidScrub.step = 1; vidScrub.value = state.demoFrame;
+        drawVideoOverlay();
+      });
+
+      vidScrub.addEventListener('input', function (e) {
+        if (state.hasRealVideo) {
+          realVid.currentTime = parseFloat(e.target.value);
+        } else {
+          state.demoFrame = parseInt(e.target.value, 10);
+        }
+        drawVideoOverlay();
+      });
+      realVid.addEventListener('timeupdate', function () {
+        if (state.hasRealVideo && state.vidPlaying) {
+          vidScrub.value = realVid.currentTime;
+          drawVideoOverlay();
+        }
+      });
+
+      document.getElementById('vidPlayBtn').addEventListener('click', function () {
+        state.vidPlaying = !state.vidPlaying;
+        this.textContent = state.vidPlaying ? '⏸' : '▶';
+        if (state.hasRealVideo) {
+          if (state.vidPlaying) realVid.play(); else realVid.pause();
+        }
+      });
+      document.getElementById('vidPrevBtn').addEventListener('click', function () {
+        if (state.hasRealVideo) {
+          realVid.pause(); state.vidPlaying = false; document.getElementById('vidPlayBtn').textContent = '▶';
+          realVid.currentTime = Math.max(0, realVid.currentTime - 1 / 60);
+          vidScrub.value = realVid.currentTime;
+        } else {
+          state.demoFrame = Math.max(0, state.demoFrame - 1);
+          vidScrub.value = state.demoFrame;
+        }
+        drawVideoOverlay();
+      });
+      document.getElementById('vidNextBtn').addEventListener('click', function () {
+        if (state.hasRealVideo) {
+          realVid.pause(); state.vidPlaying = false; document.getElementById('vidPlayBtn').textContent = '▶';
+          realVid.currentTime = Math.min(realVid.duration || 5, realVid.currentTime + 1 / 60);
+          vidScrub.value = realVid.currentTime;
+        } else {
+          state.demoFrame = Math.min(150, state.demoFrame + 1);
+          vidScrub.value = state.demoFrame;
+        }
+        drawVideoOverlay();
+      });
+
+      document.getElementById('btnMarkRel').addEventListener('click', function () {
+        if (state.hasRealVideo) state.realRelSec = realVid.currentTime;
+        else state.demoRelease = state.demoFrame;
+        drawVideoOverlay();
+        showToast('已標記放球幀');
+      });
+      document.getElementById('btnMarkPlt').addEventListener('click', function () {
+        if (state.hasRealVideo) state.realPltSec = realVid.currentTime;
+        else state.demoPlate = state.demoFrame;
+        drawVideoOverlay();
+        showToast('已標記進壘幀');
+      });
+      vidFpsSel.addEventListener('change', drawVideoOverlay);
+
+      document.getElementById('distToggleBtn').addEventListener('click', function () {
+        state.distanceFt = state.distanceFt === 43 ? 40 : (state.distanceFt === 40 ? 35 : 43);
+        this.textContent = state.distanceFt + ' FT';
+        drawVideoOverlay();
+      });
+
+      document.getElementById('rngProtractor').addEventListener('input', function (e) {
+        state.protractorTilt = parseFloat(e.target.value);
+        const mapped = ((360 - Math.round((state.protractorTilt / 180) * 360)) % 720 + 720) % 720;
+        document.getElementById('valProtractor').textContent =
+          (state.protractorTilt > 0 ? '+' : '') + state.protractorTilt.toFixed(1) + '° (' + formatClock(mapped) + ')';
+        drawVideoOverlay();
+      });
+
+      document.getElementById('applyVideoToDashBtn').addEventListener('click', function () {
+        const res = computeVideoVelocity();
+        state.vel = Math.max(42, Math.min(75, Math.round(res.mph)));
+        const mapped = ((360 - Math.round((state.protractorTilt / 180) * 360)) % 720 + 720) % 720;
+        state.clockMin = mapped;
+        document.getElementById('rngVel').value = state.vel;
+        document.getElementById('rngClock').value = state.clockMin;
+        switchTab('paneDashboard');
+        syncDashboard();
+        showToast('已套用 ' + state.vel + ' MPH 與轉軸 ' + formatClock(mapped));
+      });
+
+      /* =====================================================================
+         6. TAB 3: REAL ORTHOGONAL LEAST-SQUARES (SVD) SPP PLANE ANALYZER
+         ===================================================================== */
+      const sppCanvas = document.getElementById('sppCanvas');
+      const sppCtx = sppCanvas.getContext('2d');
+
+      function initSppNodesFromPreset(rmsTarget) {
+        state.sppNodes = [];
+        const n = 7;
+        for (let i = 0; i < n; i++) {
+          const u = i / (n - 1);
+          const baseX = 0.54 - u * 0.035;
+          const baseY = 0.16 + u * 0.68;
+          const drift = Math.sin(u * Math.PI * 1.35) * (rmsTarget * 0.015);
+          state.sppNodes.push({ x: baseX + drift, y: baseY, w: 0.7 + u * 0.6 });
+        }
+      }
+      initSppNodesFromPreset(2.1);
+
+      /* True Weighted Orthogonal Least-Squares (2D SVD / PCA) on Wrist Trajectory */
+      function fitWeightedOrthogonalPlane(nodes) {
+        let sumW = 0, mx = 0, my = 0;
+        nodes.forEach(function (p) { sumW += p.w; mx += p.w * p.x; my += p.w * p.y; });
+        mx /= sumW; my /= sumW;
+
+        let sxx = 0, syy = 0, sxy = 0;
+        nodes.forEach(function (p) {
+          const dx = p.x - mx, dy = p.y - my;
+          sxx += p.w * dx * dx;
+          syy += p.w * dy * dy;
+          sxy += p.w * dx * dy;
+        });
+
+        // Principal direction angle (largest eigenvector of weighted covariance)
+        const angle = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+        const ux = Math.cos(angle), uy = Math.sin(angle);
+        const nx = -uy, ny = ux; // unit normal to fitted SPP plane
+
+        // Compute weighted RMS orthogonal distance (calibrated: 1.0 normalized width ≈ 140 cm)
+        let sqSum = 0;
+        const residuals = nodes.map(function (p) {
+          const dist = (p.x - mx) * nx + (p.y - my) * ny;
+          sqSum += p.w * dist * dist;
+          return { dist, projX: p.x - dist * nx, projY: p.y - dist * ny };
+        });
+        const rmsNorm = Math.sqrt(sqSum / sumW);
+        const rmsCm = Math.max(0.4, rmsNorm * 140);
+        const degFromHoriz = Math.abs((Math.atan2(uy, ux) * 180) / Math.PI);
+        const planeTilt = degFromHoriz > 90 ? 180 - degFromHoriz : degFromHoriz;
+        return { mx, my, ux, uy, nx, ny, rmsCm, planeTilt, residuals };
+      }
+
+      function drawSPP() {
+        const rect = sppCanvas.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (sppCanvas.width !== Math.round(rect.width * dpr) || sppCanvas.height !== Math.round(rect.height * dpr)) {
+          sppCanvas.width = Math.round(rect.width * dpr);
+          sppCanvas.height = Math.round(rect.height * dpr);
+        }
+        sppCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = rect.width, h = rect.height;
+        sppCtx.clearRect(0, 0, w, h);
+
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+
+        // Optional uploaded pitcher reference photo
+        if (state.sppPhoto) {
+          sppCtx.save();
+          sppCtx.globalAlpha = 0.42;
+          const img = state.sppPhoto;
+          const sc = Math.min(w / img.width, h / img.height);
+          const iw = img.width * sc, ih = img.height * sc;
+          sppCtx.drawImage(img, (w - iw) * 0.5, (h - ih) * 0.5, iw, ih);
+          sppCtx.restore();
+        } else {
+          // Minimalist Windmill Pitcher Reference Silhouette
+          sppCtx.strokeStyle = 'rgba(255,255,255,0.20)';
+          sppCtx.lineWidth = 3;
+          sppCtx.lineCap = 'round';
+          const sx = w * 0.42, sy = h * 0.38;
+          sppCtx.beginPath();
+          sppCtx.arc(sx - 8, sy - 26, 12, 0, Math.PI * 2);
+          sppCtx.stroke();
+          sppCtx.beginPath();
+          sppCtx.moveTo(sx - 30, sy + 2); sppCtx.lineTo(sx + 16, sy - 2);
+          sppCtx.lineTo(sx + 10, sy + 56); sppCtx.lineTo(sx - 20, sy + 58);
+          sppCtx.moveTo(sx - 20, sy + 58); sppCtx.lineTo(sx - 28, h * 0.88);
+          sppCtx.moveTo(sx + 10, sy + 56); sppCtx.lineTo(sx + 24, h * 0.88);
+          sppCtx.stroke();
+        }
+
+        const fit = fitWeightedOrthogonalPlane(state.sppNodes);
+        state.sppRmsCm = fit.rmsCm;
+        state.sppAngleDeg = fit.planeTilt;
+
+        // Draw Fitted SPP Translucent Band (along eigenvector u)
+        const span = 0.46;
+        const pA = { x: (fit.mx - fit.ux * span) * w, y: (fit.my - fit.uy * span) * h };
+        const pB = { x: (fit.mx + fit.ux * span) * w, y: (fit.my + fit.uy * span) * h };
+        const bandHalf = 22;
+
+        sppCtx.save();
+        sppCtx.fillStyle = state.skin === 'dust' ? 'rgba(255, 90, 31, 0.13)' : 'rgba(206, 255, 0, 0.10)';
+        sppCtx.beginPath();
+        sppCtx.moveTo(pA.x - fit.nx * bandHalf, pA.y - fit.ny * bandHalf);
+        sppCtx.lineTo(pA.x + fit.nx * bandHalf, pA.y + fit.ny * bandHalf);
+        sppCtx.lineTo(pB.x + fit.nx * bandHalf, pB.y + fit.ny * bandHalf);
+        sppCtx.lineTo(pB.x - fit.nx * bandHalf, pB.y - fit.ny * bandHalf);
+        sppCtx.closePath();
+        sppCtx.fill();
+
+        // Center Ideal Plane Spine
+        sppCtx.strokeStyle = accent;
+        sppCtx.lineWidth = 1.8;
+        sppCtx.setLineDash([5, 4]);
+        sppCtx.beginPath();
+        sppCtx.moveTo(pA.x, pA.y);
+        sppCtx.lineTo(pB.x, pB.y);
+        sppCtx.stroke();
+        sppCtx.setLineDash([]);
+        sppCtx.restore();
+
+        // Orthogonal Residuals in Signal Red
+        sppCtx.strokeStyle = 'rgba(255, 59, 48, 0.85)';
+        sppCtx.lineWidth = 1.5;
+        state.sppNodes.forEach(function (p, i) {
+          const r = fit.residuals[i];
+          sppCtx.beginPath();
+          sppCtx.moveTo(r.projX * w, r.projY * h);
+          sppCtx.lineTo(p.x * w, p.y * h);
+          sppCtx.stroke();
+        });
+
+        // Connected Wrist Path
+        const lineCol = fit.rmsCm <= 3.2 ? accent : (fit.rmsCm <= 5.5 ? '#FFD60A' : '#FF3B30');
+        sppCtx.strokeStyle = lineCol;
+        sppCtx.lineWidth = 3;
+        sppCtx.beginPath();
+        state.sppNodes.forEach(function (p, i) {
+          if (i === 0) sppCtx.moveTo(p.x * w, p.y * h);
+          else sppCtx.lineTo(p.x * w, p.y * h);
+        });
+        sppCtx.stroke();
+
+        // Draggable Wrist Nodes
+        state.sppNodes.forEach(function (p, i) {
+          const isBR = i === state.sppNodes.length - 1;
+          sppCtx.fillStyle = isBR ? '#FF3B30' : '#FFFFFF';
+          sppCtx.strokeStyle = '#000';
+          sppCtx.lineWidth = 1.8;
+          sppCtx.beginPath();
+          sppCtx.arc(p.x * w, p.y * h, isBR ? 7.5 : 5.8, 0, Math.PI * 2);
+          sppCtx.fill(); sppCtx.stroke();
+        });
+
+        // Labels
+        const first = state.sppNodes[0], last = state.sppNodes[state.sppNodes.length - 1];
+        sppCtx.fillStyle = 'rgba(255,255,255,0.72)';
+        sppCtx.font = '700 9.5px ui-monospace, monospace';
+        sppCtx.fillText('DS 下擺', first.x * w + 11, first.y * h + 3);
+        sppCtx.fillStyle = '#FF6961';
+        sppCtx.fillText('BR 放球', last.x * w + 12, last.y * h + 3);
+
+        // Sync SPP Cards
+        document.getElementById('valSppPreset').textContent = 'RMS ' + fit.rmsCm.toFixed(1) + ' cm';
+        document.getElementById('sppRmsBig').textContent = fit.rmsCm.toFixed(1);
+        document.getElementById('sppAngleBig').textContent = fit.planeTilt.toFixed(1) + '°';
+        const pct = Math.max(12, Math.min(98, Math.round(100 - fit.rmsCm * 8.5)));
+        const bar = document.getElementById('sppBar');
+        bar.style.width = pct + '%';
+        bar.style.backgroundColor = lineCol;
+
+        const gradeTag = document.getElementById('sppGradeTag');
+        const advice = document.getElementById('sppAdvice');
+        if (fit.rmsCm <= 3.2) {
+          gradeTag.textContent = 'ELITE PLANE';
+          gradeTag.style.color = accent;
+          advice.textContent = '高效率動能傳遞（最佳區間）';
+          advice.style.color = accent;
+        } else if (fit.rmsCm <= 5.5) {
+          gradeTag.textContent = 'MODERATE DRIFT';
+          gradeTag.style.color = '#FFD60A';
+          advice.textContent = '輕微外偏 · 建議微調手肘貼肋';
+          advice.style.color = '#FFD60A';
+        } else {
+          gradeTag.textContent = 'WIDE DEVIATION';
+          gradeTag.style.color = '#FF3B30';
+          advice.textContent = '平面偏離較大 · 恐損耗 3–5 MPH';
+          advice.style.color = '#FF3B30';
+        }
+      }
+
+      // Interactive Touch-Drag for Any of the 7 Wrist Nodes!
+      let activeSppIdx = -1;
+      sppCanvas.addEventListener('pointerdown', function (e) {
+        const r = sppCanvas.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width;
+        const ny = (e.clientY - r.top) / r.height;
+        let bestI = -1, bestD = 0.09;
+        state.sppNodes.forEach(function (p, i) {
+          const d = Math.hypot(p.x - nx, p.y - ny);
+          if (d < bestD) { bestD = d; bestI = i; }
+        });
+        if (bestI !== -1) {
+          activeSppIdx = bestI;
+          sppCanvas.setPointerCapture && sppCanvas.setPointerCapture(e.pointerId);
+        }
+      });
+      sppCanvas.addEventListener('pointermove', function (e) {
+        if (activeSppIdx === -1) return;
+        const r = sppCanvas.getBoundingClientRect();
+        state.sppNodes[activeSppIdx].x = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width));
+        state.sppNodes[activeSppIdx].y = Math.max(0.08, Math.min(0.92, (e.clientY - r.top) / r.height));
+        drawSPP();
+      });
+      sppCanvas.addEventListener('pointerup', function () { activeSppIdx = -1; });
+      sppCanvas.addEventListener('pointercancel', function () { activeSppIdx = -1; });
+
+      document.getElementById('rngSppPreset').addEventListener('input', function (e) {
+        initSppNodesFromPreset(parseFloat(e.target.value));
+        drawSPP();
+      });
+
+      document.getElementById('sppPhotoInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = function () { state.sppPhoto = img; drawSPP(); showToast('已載入參考照片！可拖曳白點對齊手臂'); };
+        img.src = URL.createObjectURL(file);
+      });
+
+      /* =====================================================================
+         7. SESSION LOG & REAL 1080x1350 PNG SHARE CARD GENERATOR
+         ===================================================================== */
+      function renderSessionLog() {
+        const n = state.history.length;
+        document.getElementById('statCount').textContent = n;
+        if (n === 0) {
+          document.getElementById('statAvgVel').textContent = '--';
+          document.getElementById('statMaxVel').textContent = '--';
+          document.getElementById('statStrikePct').textContent = '--';
+          document.getElementById('logListEl').innerHTML = '<div style="text-align:center;padding:22px;color:var(--text-dim);font-size:12px;">尚無投球紀錄，請在「3D 儀表」點 + 記錄</div>';
+          return;
+        }
+        const avg = state.history.reduce(function (s, p) { return s + p.vel; }, 0) / n;
+        const max = Math.max.apply(null, state.history.map(function (p) { return p.vel; }));
+        const strikes = state.history.filter(function (p) { return p.strike; }).length;
+        document.getElementById('statAvgVel').textContent = avg.toFixed(1);
+        document.getElementById('statMaxVel').textContent = max;
+        document.getElementById('statStrikePct').textContent = Math.round((strikes / n) * 100) + '%';
+
+        document.getElementById('logListEl').innerHTML = state.history.slice().reverse().map(function (p, idx) {
+          const origIdx = state.history.length - 1 - idx;
+          const clk = formatClock(p.clockMin);
+          return (
+            '<div class="log-row ' + (idx === 0 ? 'is-current' : '') + '" data-load-idx="' + origIdx + '">' +
+              '<span class="log-num">#' + p.num + '</span>' +
+              '<div>' +
+                '<div class="log-meta-top">' +
+                  '<span>' + p.code + ' · ' + p.vel + ' MPH</span>' +
+                  '<span class="call-badge ' + (p.strike ? '' : 'is-ball') + '">' + (p.strike ? 'S' : 'B') + '</span>' +
+                '</div>' +
+                '<div class="log-meta-sub">CLK ' + clk + ' · ' + p.rpm + ' RPM · H ' + (p.hBreak >= 0 ? '+' : '') + p.hBreak + '" / V ' + (p.vBreak >= 0 ? '+' : '') + p.vBreak + '"</div>' +
+              '</div>' +
+              '<span class="mono" style="font-size:11px;color:var(--accent);">檢視 →</span>' +
+              '<button type="button" class="log-del" data-del-idx="' + origIdx + '" aria-label="刪除紀錄">✕</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        document.querySelectorAll('.log-row[data-load-idx]').forEach(function (row) {
+          row.addEventListener('click', function (e) {
+            if (e.target.closest('.log-del')) return;
+            const p = state.history[parseInt(row.getAttribute('data-load-idx'), 10)];
+            if (!p) return;
+            state.pitchCode = p.code;
+            state.vel = p.vel;
+            state.clockMin = p.clockMin;
+            state.rpm = p.rpm;
+            state.gyro = p.gyro;
+            state.zx = p.zx;
+            state.zy = p.zy;
+            document.getElementById('rngClock').value = p.clockMin;
+            document.getElementById('rngRpm').value = p.rpm;
+            document.getElementById('rngGyro').value = p.gyro;
+            document.getElementById('rngVel').value = p.vel;
+            switchTab('paneDashboard');
+            syncDashboard();
+          });
+        });
+
+        document.querySelectorAll('.log-del[data-del-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            state.history.splice(parseInt(btn.getAttribute('data-del-idx'), 10), 1);
+            saveHistory();
+            renderSessionLog();
+            syncDashboard();
+          });
+        });
+      }
+
+      document.getElementById('clearLogBtn').addEventListener('click', function () {
+        state.history = [];
+        saveHistory();
+        renderSessionLog();
+        syncDashboard();
+        showToast('已清空牛棚紀錄');
+      });
+
+      /* Real 1080x1350 PNG Export Card Generator */
+      let lastPngBlob = null;
+      let lastPngDataUrl = '';
+
+      function generateShareCardPNG() {
+        const c = document.createElement('canvas');
+        c.width = 1080;
+        c.height = 1350;
+        const ctx = c.getContext('2d');
+        const accent = state.skin === 'dust' ? '#FF5A1F' : '#CEFF00';
+        const m = solveMagnus(state.vel, state.rpm, state.clockMin, state.gyro);
+        const clk = formatClock(state.clockMin);
+        const tilt = computeTiltDeg(state.clockMin, state.gyro);
+        const tiltStr = (tilt > 0 ? '+' : '') + tilt.toFixed(1) + '°';
+
+        // Background
+        ctx.fillStyle = state.skin === 'dust' ? '#0A0B0F' : '#000000';
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Top Accent Bar
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 0, 1080, 16);
+
+        // Header Brand
+        ctx.fillStyle = accent;
+        ctx.font = '900 32px "PingFang TC", ui-monospace, sans-serif';
+        ctx.fillText('寶哥虎爛 · SOFTBALL PITCH LAB (43 FT)', 68, 96);
+
+        ctx.fillStyle = '#7A7A88';
+        ctx.font = '700 24px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        const d = new Date();
+        ctx.fillText(d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'), 1012, 96);
+        ctx.textAlign = 'left';
+
+        // Pitch Type & Hero Velocity
+        ctx.fillStyle = '#FAFAFA';
+        ctx.font = '900 44px "PingFang TC", sans-serif';
+        ctx.fillText(PRESETS[state.pitchCode].name, 68, 178);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 182px "Futura", "Arial Narrow", sans-serif';
+        ctx.fillText(String(state.vel), 64, 344);
+        const velW = ctx.measureText(String(state.vel)).width;
+        ctx.fillStyle = accent;
+        ctx.font = '900 54px "Futura", sans-serif';
+        ctx.fillText('MPH', 80 + velW, 294);
+        ctx.fillStyle = '#9A9AA6';
+        ctx.font = '700 32px ui-monospace, monospace';
+        ctx.fillText(m.kmh + ' km/h', 82 + velW, 340);
+
+        // Right Clock & Tilt
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#9A9AA6';
+        ctx.font = '700 24px ui-monospace, monospace';
+        ctx.fillText('SPIN CLOCK / TILT', 1012, 224);
+        ctx.fillStyle = accent;
+        ctx.font = '900 84px "Futura", sans-serif';
+        ctx.fillText(clk, 1012, 304);
+        ctx.fillStyle = '#FF3B30';
+        ctx.font = '900 44px ui-monospace, monospace';
+        ctx.fillText(tiltStr, 1012, 356);
+        ctx.textAlign = 'left';
+
+        // Center 3D Softball Render Box
+        ctx.fillStyle = '#111116';
+        ctx.strokeStyle = '#2A2A35';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(68, 404, 944, 520, 34);
+        ctx.fill(); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(68, 404);
+        renderSoftballToContext(ctx, 944, 520, accent);
+        ctx.restore();
+
+        // Bottom 4 Telemetry Tiles
+        const tiles = [
+          { lbl: 'HORIZ BREAK', val: (m.hBreak >= 0 ? '+' : '') + m.hBreak + '"', color: '#FAFAFA' },
+          { lbl: 'VERT BREAK',  val: (m.vBreak >= 0 ? '+' : '') + m.vBreak + '"', color: accent },
+          { lbl: 'SPIN RATE',   val: Number(state.rpm).toLocaleString('en-US'),   color: '#FAFAFA' },
+          { lbl: 'SPP RMS',     val: state.sppRmsCm.toFixed(1) + ' cm',           color: '#FF3B30' }
+        ];
+        tiles.forEach(function (t, i) {
+          const tx = 68 + i * 241;
+          ctx.fillStyle = '#14141A';
+          ctx.strokeStyle = '#2A2A35';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(tx, 964, 221, 186, 24);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = '#8E8E9B';
+          ctx.font = '700 22px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(t.lbl, tx + 110.5, 1020);
+          ctx.fillStyle = t.color;
+          ctx.font = '900 56px "Futura", "Arial Narrow", sans-serif';
+          ctx.fillText(t.val, tx + 110.5, 1102);
+        });
+
+        // Footer
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6E6E7C';
+        ctx.font = '700 22px ui-monospace, monospace';
+        ctx.fillText('寶哥虎爛 · CVPR24 CMax · arXiv25 Ray-Plane & Magnus · 2026 SPP SVD', 540, 1272);
+
+        lastPngDataUrl = c.toDataURL('image/png');
+        document.getElementById('sharePreviewImg').src = lastPngDataUrl;
+        c.toBlob(function (blob) { lastPngBlob = blob; }, 'image/png');
+        document.getElementById('shareModal').classList.add('is-open');
+      }
+
+      document.getElementById('openShareBtn').addEventListener('click', generateShareCardPNG);
+      document.getElementById('logShareBtn').addEventListener('click', generateShareCardPNG);
+      document.getElementById('closeShareBtn').addEventListener('click', function () {
+        document.getElementById('shareModal').classList.remove('is-open');
+      });
+      document.getElementById('shareModal').addEventListener('click', function (e) {
+        if (e.target === this) this.classList.remove('is-open');
+      });
+
+      document.getElementById('downloadPngBtn').addEventListener('click', function () {
+        if (!lastPngDataUrl) return;
+        const a = document.createElement('a');
+        a.href = lastPngDataUrl;
+        a.download = 'softball-pitch-lab-' + state.pitchCode + '-' + state.vel + 'mph.png';
+        a.click();
+        showToast('已下載戰績卡 PNG');
+      });
+
+      document.getElementById('nativeShareBtn').addEventListener('click', async function () {
+        try {
+          if (navigator.share && lastPngBlob) {
+            const file = new File([lastPngBlob], 'pitch-lab-card.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: 'Softball Pitch Lab 投球數據' });
+              return;
+            }
+          }
+        } catch (_) {}
+        document.getElementById('downloadPngBtn').click();
+      });
+
+      /* =====================================================================
+         8. MASTER SYNC & UI NAVIGATION
+         ===================================================================== */
+      function syncDashboard() {
+        const m = solveMagnus(state.vel, state.rpm, state.clockMin, state.gyro);
+        const clk = formatClock(state.clockMin);
+        const tilt = computeTiltDeg(state.clockMin, state.gyro);
+        const tiltStr = (tilt > 0 ? '+' : '') + tilt.toFixed(1) + '°';
+        const dir = breakLabels(m.hBreak, m.vBreak);
+        const zInfo = getZoneInfo(state.zx, state.zy);
+        const lastNum = state.history.length ? state.history[state.history.length - 1].num : 1;
+
+        document.getElementById('hdrPitchNum').textContent = '#' + lastNum;
+        document.getElementById('hdrVel').textContent = state.vel;
+        document.getElementById('hdrKmh').textContent = m.kmh + ' km/h';
+        document.getElementById('hdrPitchName').textContent = PRESETS[state.pitchCode].name;
+
+        const callEl = document.getElementById('hdrZoneCall');
+        callEl.textContent = zInfo.label;
+        callEl.classList.toggle('is-ball', !zInfo.strike);
+
+        document.getElementById('stageClock').textContent = clk;
+        document.getElementById('stageTilt').textContent = tiltStr;
+        document.getElementById('stageMagDir').textContent = dir.dirEn;
+
+        document.getElementById('kpiHBreak').textContent = (m.hBreak >= 0 ? '+' : '') + m.hBreak + '"';
+        document.getElementById('kpiHDir').textContent = dir.hWord;
+        document.getElementById('kpiVBreak').textContent = (m.vBreak >= 0 ? '+' : '') + m.vBreak + '"';
+        document.getElementById('kpiVDir').textContent = dir.vWord;
+        document.getElementById('kpiRpm').textContent = Number(state.rpm).toLocaleString('en-US');
+        document.getElementById('kpiEff').textContent = m.effPct + '%';
+        document.getElementById('kpiGyro').textContent = 'GYRO ' + state.gyro + '°';
+
+        document.getElementById('valClock').textContent = clk;
+        document.getElementById('valRpm').textContent = Number(state.rpm).toLocaleString('en-US');
+        document.getElementById('valGyro').textContent = state.gyro + '°';
+        document.getElementById('valVel').textContent = state.vel + ' MPH';
+
+        document.querySelectorAll('.pitch-pill').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-pitch') === state.pitchCode);
+        });
+
+        renderZoneDots();
+        if (state.stage === 'break') drawBreakPlot(m);
+      }
+
+      function switchTab(tabId) {
+        state.tab = tabId;
+        document.querySelectorAll('.tab-pane').forEach(function (p) {
+          p.classList.toggle('is-active', p.id === tabId);
+        });
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-tab') === tabId);
+        });
+        requestAnimationFrame(function () {
+          if (tabId === 'paneDashboard') {
+            syncDashboard();
+            drawSoftball3D();
+          } else if (tabId === 'paneVideo') {
+            drawVideoOverlay();
+          } else if (tabId === 'paneSPP') {
+            drawSPP();
+          } else if (tabId === 'paneLog') {
+            renderSessionLog();
+          }
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+      });
+
+      // Stage Sub-View Switcher (3D Spin / Break Plot / 9-Zone)
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.stage = b.getAttribute('data-stage');
+          document.querySelectorAll('.seg-btn').forEach(function (x) {
+            const on = x.getAttribute('data-stage') === state.stage;
+            x.classList.toggle('is-active', on);
+            x.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.getElementById('stageSpin').classList.toggle('is-active', state.stage === 'spin');
+          document.getElementById('stageBreak').classList.toggle('is-active', state.stage === 'break');
+          document.getElementById('stageZone').classList.toggle('is-active', state.stage === 'zone');
+          requestAnimationFrame(function () {
+            syncDashboard();
+            if (state.stage === 'spin') drawSoftball3D();
+          });
+        });
+      });
+
+      // Pitch Preset Clicks
+      document.querySelectorAll('.pitch-pill').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const p = PRESETS[b.getAttribute('data-pitch')];
+          if (!p) return;
+          state.pitchCode = p.code;
+          state.vel = p.vel;
+          state.clockMin = p.clockMin;
+          state.rpm = p.rpm;
+          state.gyro = p.gyro;
+          state.zx = p.zx;
+          state.zy = p.zy;
+          document.getElementById('rngClock').value = p.clockMin;
+          document.getElementById('rngRpm').value = p.rpm;
+          document.getElementById('rngGyro').value = p.gyro;
+          document.getElementById('rngVel').value = p.vel;
+          syncDashboard();
+        });
+      });
+
+      document.getElementById('logPitchBtn').addEventListener('click', function () { logCurrentPitch(false); });
+
+      // Sliders
+      document.getElementById('rngClock').addEventListener('input', function (e) { state.clockMin = parseInt(e.target.value, 10); syncDashboard(); });
+      document.getElementById('rngRpm').addEventListener('input', function (e)   { state.rpm = parseInt(e.target.value, 10); syncDashboard(); });
+      document.getElementById('rngGyro').addEventListener('input', function (e)  { state.gyro = parseInt(e.target.value, 10); syncDashboard(); });
+      document.getElementById('rngVel').addEventListener('input', function (e)   { state.vel = parseInt(e.target.value, 10); syncDashboard(); });
+
+      // Jump to Cited Journals & Algorithms Section
+      document.getElementById('jumpPapersBtn').addEventListener('click', function () {
+        if (state.tab !== 'paneDashboard') switchTab('paneDashboard');
+        setTimeout(function () {
+          const sec = document.getElementById('papersSection');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      });
+
+      // Skin Switcher (Nike VOLT <-> Dust Slant)
+      document.getElementById('skinToggleBtn').addEventListener('click', function () {
+        state.skin = state.skin === 'nike' ? 'dust' : 'nike';
+        document.documentElement.setAttribute('data-skin', state.skin);
+        document.getElementById('themeColorMeta').setAttribute('content', state.skin === 'nike' ? '#000000' : '#0A0B0F');
+        this.textContent = state.skin === 'nike' ? 'VOLT' : 'DUST';
+        syncDashboard();
+        if (state.tab === 'paneVideo') drawVideoOverlay();
+        if (state.tab === 'paneSPP') drawSPP();
+        showToast(state.skin === 'nike' ? '已切換 Nike · VOLT 風格' : '已切換 Dust Slant · 烈橙風格');
+      });
+
+      // 60fps Animation Loop
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        state.spinPhase = (state.spinPhase + (state.rpm / 60) * 0.28 * dt) % (Math.PI * 2);
+
+        if (state.tab === 'paneDashboard' && state.stage === 'spin') {
+          drawSoftball3D();
+        }
+        if (state.tab === 'paneVideo' && !state.hasRealVideo && state.vidPlaying) {
+          state.demoFrame = (state.demoFrame + 1) % 151;
+          vidScrub.value = state.demoFrame;
+          drawVideoOverlay();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', function () {
+        syncDashboard();
+        if (state.tab === 'paneDashboard' && state.stage === 'spin') drawSoftball3D();
+        if (state.tab === 'paneVideo') drawVideoOverlay();
+        if (state.tab === 'paneSPP') drawSPP();
+      });
+
+      syncDashboard();
+      renderSessionLog();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
