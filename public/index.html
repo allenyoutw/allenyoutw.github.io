@@ -12,22 +12,25 @@
       font-family: "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
       display: flex; justify-content: center; padding: 32px 16px;
     }
-    main { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
+    main { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
     .eyebrow { font-family: ui-monospace, monospace; font-size: 11px; color: #8E8E99; letter-spacing: 0.08em; text-transform: uppercase; }
-    h1 { margin: 4px 0 0; font-size: 24px; font-weight: 900; }
+    h1 { margin: 4px 0 4px; font-size: 24px; font-weight: 900; }
     .card {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 16px; border-radius: 16px; background: #121216; border: 1px solid #282832;
+      padding: 16px; border-radius: 12px; background: #141418; border: 1px solid #2A2A32;
       color: #FAFAFA; text-decoration: none; transition: border-color 150ms ease, transform 120ms ease;
     }
     .card:hover { border-color: #CEFF00; transform: translateY(-1px); }
+    .card--bench:hover { border-color: #FF5722; }
     .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      display: inline-block; padding: 3px 8px; border-radius: 4px;
       background: #CEFF00; color: #050505; font-size: 11px; font-weight: 900; margin-bottom: 6px;
     }
+    .badge--orange { background: #FF5722; color: #000000; }
     .title { font-size: 16px; font-weight: 900; }
     .sub { font-size: 12px; color: #9A9AA6; margin-top: 3px; }
     .arrow { font-family: ui-monospace, monospace; font-size: 18px; font-weight: 900; color: #CEFF00; flex-shrink: 0; }
+    .card--bench .arrow { color: #FF5722; }
   </style>
 </head>
 <body>
@@ -36,9 +39,17 @@
       <div class="eyebrow">ALLENYOUTW · PUBLIC DEMOS</div>
       <h1>公開網頁 Demo 目錄</h1>
     </header>
+    <a class="card card--bench" href="./bench-01/">
+      <div>
+        <span class="badge badge--orange">寶哥虎爛 · PCB</span>
+        <div class="title">BENCH.01 硬體實驗室儀器</div>
+        <div class="sub">拍照探棒標記 · E24/E96 分壓 &amp; IPC-2152 · PCBA 捲簾比對 · Bring-up 清單</div>
+      </div>
+      <span class="arrow">→</span>
+    </a>
     <a class="card" href="./pitch-lab/">
       <div>
-        <span class="badge">寶哥虎爛</span>
+        <span class="badge">寶哥虎爛 · SOFTBALL</span>
         <div class="title">Softball Pitch Lab</div>
         <div class="sub">快壘 3D 轉軸時鐘 · 240fps 測速 · SPP 投球平面</div>
       </div>
