@@ -1,0 +1,2774 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>寶哥虎爛｜BENCH.01 — PCB 硬體實驗室隨身儀器</title>
+  <meta name="description" content="寶哥虎爛 BENCH.01：Teenage Engineering × Braun ET66 風格 iPhone PCB 除錯儀表板，整合拍照探棒標記、E24/E96 分壓與 IPC-2152 走線速算、SMD 絲印反查、PCBA 視覺捲簾比對與 Bring-up 除錯檢查表。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BENCH.01" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='%2317171A' stroke='%232E2E31' stroke-width='2'/%3E%3Crect x='14' y='14' width='14' height='14' fill='%23FF5722'/%3E%3Ccircle cx='44' cy='21' r='6' fill='%2300E676'/%3E%3Crect x='14' y='38' width='36' height='4' fill='%23FAFAFA'/%3E%3Crect x='14' y='47' width='22' height='4' fill='%236B6B73'/%3E%3C/svg%3E" />
+  <style>
+    /* =====================================================================
+       BENCH.01 — Teenage Engineering × Braun ET66 × Onyx Chapters
+       Strict Industrial Palette: #000000 / #17171A / 1px #2E2E31 / #FF5722 / #00E676
+       Zero drop shadows, razor-crisp edges, 100% standalone & offline-ready
+       ===================================================================== */
+    :root {
+      --bg: #000000;
+      --panel: #17171A;
+      --panel-deep: #0E0E10;
+      --panel-hi: #212126;
+      --line: #2E2E31;
+      --line-hi: #44444A;
+      --text: #F4F4F5;
+      --dim: #8E8E96;
+      --faint: #57575F;
+      --orange: #FF5722;
+      --orange-dim: rgba(255, 87, 34, 0.16);
+      --orange-line: rgba(255, 87, 34, 0.55);
+      --mint: #00E676;
+      --mint-dim: rgba(0, 230, 118, 0.14);
+      --mint-line: rgba(0, 230, 118, 0.48);
+      --mono: "SF Mono", ui-monospace, "Menlo", "Monaco", monospace;
+      --sans: "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000000;
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hardware Instrument iPhone Shell */
+    .bench-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 18px 14px 26px;
+        background: #070708;
+      }
+      .bench-shell {
+        max-width: 402px;
+        min-height: 844px;
+        border: 1px solid #35353B;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+    }
+
+    /* =====================================================================
+       1. TOP INDUSTRIAL INSTRUMENT BAR (寶哥虎爛 · BENCH.01)
+       ===================================================================== */
+    .bench-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #000000;
+      border-bottom: 1px solid var(--line);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--orange);
+      flex-shrink: 0;
+    }
+
+    .boss-tag {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--orange);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .model-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.08em;
+      padding-left: 7px;
+      border-left: 1px solid var(--line-hi);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hw-btn {
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 90ms ease, color 90ms ease, border-color 90ms ease;
+    }
+    .hw-btn:active { background: var(--panel-hi); color: var(--text); }
+    .hw-btn.is-on {
+      border-color: var(--mint-line);
+      color: var(--mint);
+      background: var(--mint-dim);
+    }
+    .hw-btn--orange {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #000000;
+      font-weight: 800;
+    }
+    .hw-btn--orange:active { background: #FF7043; }
+
+    /* =====================================================================
+       2. MAIN WORKSPACE & FLAT 1PX MODULE CARDS
+       ===================================================================== */
+    .bench-main {
+      flex: 1;
+      padding: 10px 10px calc(76px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-view { display: none; flex-direction: column; gap: 8px; }
+    .tab-view.is-active { display: flex; }
+
+    .mod-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 10px;
+    }
+
+    .mod-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .mod-kicker {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      text-transform: uppercase;
+    }
+
+    .mod-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .status-chip {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel-deep);
+      color: var(--dim);
+      white-space: nowrap;
+    }
+    .status-chip--mint {
+      border-color: var(--mint-line);
+      color: var(--mint);
+      background: var(--mint-dim);
+    }
+    .status-chip--orange {
+      border-color: var(--orange-line);
+      color: var(--orange);
+      background: var(--orange-dim);
+    }
+
+    /* Flat Instrument Segmented Bar */
+    .seg-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel-deep);
+      overflow: hidden;
+    }
+    .seg-strip.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .seg-strip.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .seg-item {
+      height: 30px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .seg-item:last-child { border-right: 0; }
+    .seg-item.is-active {
+      background: var(--panel-hi);
+      color: var(--orange);
+      box-shadow: inset 0 -2px 0 var(--orange);
+    }
+
+    /* Precision Tactile Sliders (Braun Rotary Feel) */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+    }
+    .slider-lbl { color: var(--dim); font-weight: 600; }
+    .slider-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text); }
+    .slider-num.is-orange { color: var(--orange); }
+
+    input[type="range"].te-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #2C2C32;
+      border-radius: 0;
+      outline: none;
+      margin: 4px 0;
+    }
+    input[type="range"].te-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 20px;
+      background: var(--orange);
+      border: 1px solid #000000;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       TAB 1: [SNAP] LAB CAMERA & PROBE CALLOUT TAGGER
+       ===================================================================== */
+    .snap-viewport {
+      position: relative;
+      width: 100%;
+      height: 274px;
+      background: #070809;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .snap-viewport video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .snap-viewport.is-live-cam video { display: block; }
+    .snap-viewport canvas {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .snap-hud-tl {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      z-index: 4;
+      display: flex;
+      gap: 4px;
+    }
+    .snap-hud-tr {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      z-index: 4;
+      display: flex;
+      gap: 4px;
+    }
+    .snap-hud-bl {
+      position: absolute;
+      bottom: 7px;
+      left: 7px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .hud-btn {
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--line-hi);
+      border-radius: 2px;
+      background: rgba(0, 0, 0, 0.78);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .hud-btn.is-active {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    .snap-source-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .src-btn {
+      height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel-deep);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .src-btn.is-active {
+      border-color: var(--orange);
+      color: var(--orange);
+      background: var(--orange-dim);
+    }
+
+    /* Probe Tag Capsule Strip */
+    .tag-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .probe-chip {
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--line-hi);
+      border-radius: 999px;
+      background: var(--panel-deep);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .probe-chip:active {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+    .probe-chip::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      background: var(--orange);
+      display: inline-block;
+    }
+
+    .probe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .probe-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--panel-deep);
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--orange);
+    }
+    .probe-row-lbl {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange);
+      min-width: 54px;
+    }
+    .probe-note-in {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 0;
+      outline: none;
+    }
+    .probe-note-in:focus { border-bottom-color: var(--orange); }
+    .mini-x {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       TAB 2: [CALC] BRAUN ET66 × POCKET ELECTRICAL CALCULATOR
+       ===================================================================== */
+    .braun-lcd {
+      background: #09090B;
+      border: 1px solid var(--line-hi);
+      padding: 12px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lcd-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--dim);
+      letter-spacing: 0.08em;
+    }
+    .lcd-hero {
+      font-family: var(--mono);
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--orange);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .lcd-unit {
+      font-size: 14px;
+      color: var(--dim);
+      font-weight: 700;
+    }
+    .lcd-sub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line);
+    }
+    .lcd-cell-k {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--faint);
+      letter-spacing: 0.06em;
+    }
+    .lcd-cell-v {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .lcd-cell-v.is-mint { color: var(--mint); }
+
+    .calc-subpane { display: none; flex-direction: column; gap: 8px; }
+    .calc-subpane.is-active { display: flex; }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .preset-key {
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      background: var(--panel-deep);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-key.is-active {
+      border-color: var(--orange);
+      color: var(--orange);
+      background: var(--orange-dim);
+    }
+
+    /* Resistor Match Table */
+    .res-table {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .res-row {
+      display: grid;
+      grid-template-columns: 22px 1fr 1fr auto;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      background: var(--panel-deep);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .res-row.is-best {
+      border-color: var(--mint-line);
+      background: rgba(0, 230, 118, 0.06);
+    }
+
+    /* Braun ET66 Matrix Keypad for SMD Decoder */
+    .smd-input-box {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      background: #070709;
+      border: 1px solid var(--orange-line);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .braun-keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .et-key {
+      height: 36px;
+      border: 1px solid var(--line-hi);
+      border-radius: 2px;
+      background: #202026;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .et-key:active { background: #303039; }
+    .et-key--alpha { background: #141418; color: #C2C2CC; }
+    .et-key--orange { background: var(--orange); border-color: var(--orange); color: #000000; font-weight: 900; }
+
+    /* =====================================================================
+       TAB 3: [DIFF] PCBA VISUAL CURTAIN & PIXEL DIFF COMPARATOR
+       ===================================================================== */
+    .diff-viewport {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      background: #070809;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .diff-viewport canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .diff-badge-l {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      pointer-events: none;
+    }
+    .diff-badge-r {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      pointer-events: none;
+    }
+
+    .diff-upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .defect-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .defect-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--panel-deep);
+      border: 1px solid var(--line);
+      font-size: 11px;
+    }
+
+    /* =====================================================================
+       TAB 4: [CHK] ONYX CHAPTERS NOTCHED VERTICAL BRING-UP CHECKLIST
+       ===================================================================== */
+    .chk-progress-bar {
+      height: 4px;
+      width: 100%;
+      background: #232329;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .chk-progress-fill {
+      height: 100%;
+      background: var(--mint);
+      width: 0%;
+      transition: width 180ms ease;
+    }
+
+    .onyx-timeline {
+      position: relative;
+      padding-left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    /* Continuous White Notched Spine */
+    .onyx-timeline::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      background: #E4E4E8;
+    }
+
+    .chapter-block {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+    }
+    .chapter-block.is-done {
+      border-color: var(--mint-line);
+    }
+
+    /* Notched Square Node on the Spine */
+    .chapter-notch {
+      position: absolute;
+      left: -21px;
+      top: 11px;
+      width: 14px;
+      height: 14px;
+      background: #000000;
+      border: 2px solid #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 140ms ease;
+    }
+    .chapter-block.is-active-step .chapter-notch {
+      border-color: var(--orange);
+      background: var(--orange);
+    }
+    .chapter-block.is-done .chapter-notch {
+      border-color: var(--mint);
+      background: var(--mint);
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .chapter-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+    .chapter-block.is-done .chapter-code { color: var(--mint); }
+
+    .chk-items {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .chk-row {
+      display: grid;
+      grid-template-columns: 20px 1fr 78px;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 6px;
+      background: var(--panel-deep);
+      border: 1px solid var(--line);
+    }
+    .chk-row.is-checked {
+      border-color: rgba(0, 230, 118, 0.35);
+    }
+    .chk-box {
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid var(--line-hi);
+      background: #000000;
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .chk-row.is-checked .chk-box {
+      background: var(--mint);
+      border-color: var(--mint);
+    }
+    .chk-text {
+      font-size: 11.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .chk-row.is-checked .chk-text {
+      color: var(--dim);
+      text-decoration: line-through;
+    }
+    .chk-val-in {
+      width: 100%;
+      background: #000000;
+      border: 1px solid var(--line);
+      color: var(--mint);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 3px 5px;
+      text-align: right;
+      outline: none;
+    }
+    .chk-val-in:focus { border-color: var(--orange); color: var(--orange); }
+
+    /* Watch / Soldering Iron Lab Timer */
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timer-clock {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--orange);
+      letter-spacing: 0.04em;
+    }
+
+    /* =====================================================================
+       3. BOTTOM ONYX CHAPTERS NOTCHED NAVIGATION BAR
+       ===================================================================== */
+    .onyx-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      z-index: 30;
+      background: #000000;
+      border-top: 1px solid var(--line);
+      padding: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @media (min-width: 500px) {
+      .onyx-nav {
+        position: sticky;
+        left: auto;
+        transform: none;
+        max-width: none;
+      }
+    }
+
+    .onyx-tab {
+      position: relative;
+      height: 54px;
+      border: 0;
+      border-right: 1px solid #1A1A1E;
+      background: transparent;
+      color: var(--dim);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 2px 2px;
+    }
+    .onyx-tab:last-child { border-right: 0; }
+
+    /* Onyx Chapter Top Notch Bar */
+    .onyx-tab::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18%;
+      right: 18%;
+      height: 2px;
+      background: transparent;
+      transition: background 120ms ease;
+    }
+    .onyx-tab.is-active {
+      color: var(--text);
+      background: #101013;
+    }
+    .onyx-tab.is-active::before {
+      background: var(--orange);
+    }
+    .onyx-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .onyx-tab.is-active .onyx-code { color: var(--orange); }
+    .onyx-zh {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--faint);
+    }
+    .onyx-tab.is-active .onyx-zh { color: var(--text); }
+
+    /* =====================================================================
+       4. EXPORT REPORT MODAL & TOAST
+       ===================================================================== */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-bg.is-open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 368px;
+      background: var(--panel);
+      border: 1px solid var(--orange-line);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .report-img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border: 1px solid var(--line);
+      background: #000;
+      object-fit: contain;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 90;
+      padding: 6px 12px;
+      background: var(--orange);
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 160ms ease;
+    }
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="bench-shell">
+    <!-- 1. TOP INSTRUMENT HEADER -->
+    <header class="bench-header">
+      <div class="brand-block">
+        <span class="led-dot" aria-hidden="true"></span>
+        <span class="boss-tag">寶哥虎爛</span>
+        <span class="model-code">BENCH.01</span>
+      </div>
+      <div class="hdr-actions">
+        <button type="button" class="hw-btn is-on" id="hapticToggleBtn" title="切換實體旋鈕震動與音效">SFX ON</button>
+        <button type="button" class="hw-btn hw-btn--orange" id="hdrExportBtn">[EXPORT]</button>
+      </div>
+    </header>
+
+    <!-- 2. MAIN WORKSPACE -->
+    <main class="bench-main">
+
+      <!-- =============================================================== -->
+      <!-- TAB 1: [SNAP] 實驗室拍照標記器                                  -->
+      <!-- =============================================================== -->
+      <section class="tab-view is-active" id="viewSnap" aria-label="實驗室拍照標記器">
+        <div class="mod-card" style="padding:8px;">
+          <div class="snap-viewport" id="snapViewport">
+            <video id="liveCamVideo" playsinline autoplay muted></video>
+            <canvas id="snapCanvas"></canvas>
+            <div class="snap-hud-tl">
+              <span class="hud-btn" id="snapModeLbl" style="pointer-events:none;">DEMO · PCBA</span>
+            </div>
+            <div class="snap-hud-tr">
+              <button type="button" class="hud-btn is-active" id="gridToggleBtn">GRID</button>
+              <button type="button" class="hud-btn is-active" id="snapMagnetBtn">SNAP</button>
+            </div>
+            <div class="snap-hud-bl">
+              <span class="hud-btn" style="color:var(--dim);">👆 拖曳橘色探棒箭頭可吸附測點</span>
+            </div>
+          </div>
+
+          <div class="snap-source-bar">
+            <label class="src-btn" style="cursor:pointer;">
+              <span>📷 拍照/選圖</span>
+              <input type="file" id="snapPhotoInput" accept="image/*" capture="environment" hidden />
+            </label>
+            <button type="button" class="src-btn" id="liveCamBtn">即時鏡頭</button>
+            <button type="button" class="src-btn is-active" id="demoPcbBtn">PCB 示範</button>
+            <button type="button" class="src-btn" id="demoScopeBtn">示波器</button>
+          </div>
+        </div>
+
+        <!-- Floating Capsule Probe Tags -->
+        <div class="mod-card">
+          <div class="mod-head" style="margin-bottom:6px;">
+            <div>
+              <div class="mod-kicker">PROBE TAGS · 單手點擊放置探棒</div>
+            </div>
+            <button type="button" class="hw-btn" id="clearTagsBtn">清除</button>
+          </div>
+
+          <div class="tag-strip" id="tagPresetStrip">
+            <button type="button" class="probe-chip" data-tag="3.3V_SB" data-note="3.31V · PASS">3.3V_SB</button>
+            <button type="button" class="probe-chip" data-tag="TP12" data-note="1.80V · OK">TP12</button>
+            <button type="button" class="probe-chip" data-tag="Clock" data-note="24.000MHz">Clock</button>
+            <button type="button" class="probe-chip" data-tag="Ripple" data-note="18mVpp">Ripple</button>
+            <button type="button" class="probe-chip" data-tag="I2C" data-note="400kHz ACK">I2C</button>
+            <button type="button" class="probe-chip" id="addCustomTagBtn">+ 自訂</button>
+          </div>
+
+          <div class="probe-list" id="probeListEl"></div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2: [CALC] 口袋電氣速算儀 (Braun ET66)                       -->
+      <!-- =============================================================== -->
+      <section class="tab-view" id="viewCalc" aria-label="口袋電氣速算儀">
+        <!-- Calc Mode Switcher -->
+        <div class="seg-strip" role="tablist">
+          <button type="button" class="seg-item is-active" data-calc="divider">分壓電阻</button>
+          <button type="button" class="seg-item" data-calc="ipc">IPC-2152</button>
+          <button type="button" class="seg-item" data-calc="smd">SMD 絲印</button>
+        </div>
+
+        <!-- Giant Braun Monospace LCD Window -->
+        <div class="braun-lcd">
+          <div class="lcd-top-row">
+            <span id="lcdModeLabel">E24 / E96 VOLTAGE DIVIDER</span>
+            <span id="lcdStatusPill" class="status-chip status-chip--mint">ERR 0.08% · PASS</span>
+          </div>
+          <div class="lcd-hero">
+            <span id="lcdMainVal">3.302</span>
+            <span class="lcd-unit" id="lcdMainUnit">V OUT</span>
+          </div>
+          <div class="lcd-sub-grid">
+            <div>
+              <div class="lcd-cell-k" id="lcdK1">R1 (上拉)</div>
+              <div class="lcd-cell-v" id="lcdV1">5.1 kΩ</div>
+            </div>
+            <div>
+              <div class="lcd-cell-k" id="lcdK2">R2 (下拉)</div>
+              <div class="lcd-cell-v" id="lcdV2">10.0 kΩ</div>
+            </div>
+            <div>
+              <div class="lcd-cell-k" id="lcdK3">靜態電流</div>
+              <div class="lcd-cell-v is-mint" id="lcdV3">331 µA</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-Mode 2A: Voltage Divider -->
+        <div class="calc-subpane is-active" id="calcDivider">
+          <div class="mod-card" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="mod-head" style="margin-bottom:0;">
+              <span class="mod-kicker">RESISTOR SERIES · 標準料號精度</span>
+              <div class="seg-strip cols-2" style="width:150px;">
+                <button type="button" class="seg-item is-active" data-series="E24" style="height:24px;font-size:10px;">E24 1%</button>
+                <button type="button" class="seg-item" data-series="E96" style="height:24px;font-size:10px;">E96 0.1%</button>
+              </div>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-top">
+                <span class="slider-lbl">輸入電壓 Vin</span>
+                <span class="slider-num" id="divVinLbl">5.00 V</span>
+              </div>
+              <input type="range" id="rngVin" min="1.8" max="24" step="0.1" value="5.0" class="te-slider" />
+              <div class="preset-row">
+                <button type="button" class="preset-key" data-vin="3.3">3.3V</button>
+                <button type="button" class="preset-key is-active" data-vin="5.0">5.0V</button>
+                <button type="button" class="preset-key" data-vin="12.0">12V</button>
+                <button type="button" class="preset-key" data-vin="24.0">24V</button>
+              </div>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-top">
+                <span class="slider-lbl">目標輸出 Vout</span>
+                <span class="slider-num is-orange" id="divVoutLbl">3.30 V</span>
+              </div>
+              <input type="range" id="rngVout" min="0.5" max="18" step="0.05" value="3.3" class="te-slider" />
+              <div class="preset-row">
+                <button type="button" class="preset-key" data-vout="0.8">0.8V FB</button>
+                <button type="button" class="preset-key" data-vout="1.2">1.2V</button>
+                <button type="button" class="preset-key" data-vout="1.8">1.8V</button>
+                <button type="button" class="preset-key is-active" data-vout="3.3">3.3V</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mod-card">
+            <div class="mod-kicker" style="margin-bottom:6px;">TOP 3 最接近標準電阻配對（點擊套用）</div>
+            <div class="res-table" id="resMatchList"></div>
+          </div>
+        </div>
+
+        <!-- Sub-Mode 2B: IPC-2152 Trace Width -->
+        <div class="calc-subpane" id="calcIpc">
+          <div class="mod-card" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <div class="mod-kicker" style="margin-bottom:4px;">銅厚 COPPER</div>
+                <div class="seg-strip">
+                  <button type="button" class="seg-item" data-oz="0.5" style="height:28px;">0.5oz</button>
+                  <button type="button" class="seg-item is-active" data-oz="1" style="height:28px;">1oz</button>
+                  <button type="button" class="seg-item" data-oz="2" style="height:28px;">2oz</button>
+                </div>
+              </div>
+              <div>
+                <div class="mod-kicker" style="margin-bottom:4px;">層別 LAYER</div>
+                <div class="seg-strip cols-2">
+                  <button type="button" class="seg-item is-active" data-layer="outer" style="height:28px;">外層</button>
+                  <button type="button" class="seg-item" data-layer="inner" style="height:28px;">內層</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-top">
+                <span class="slider-lbl">持續電流 Current</span>
+                <span class="slider-num is-orange" id="ipcAmpLbl">2.5 A</span>
+              </div>
+              <input type="range" id="rngAmp" min="0.2" max="15" step="0.1" value="2.5" class="te-slider" />
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-top">
+                <span class="slider-lbl">允許溫升 ΔT</span>
+                <span class="slider-num" id="ipcTempLbl">10 °C</span>
+              </div>
+              <input type="range" id="rngTemp" min="5" max="40" step="1" value="10" class="te-slider" />
+            </div>
+          </div>
+
+          <div class="mod-card">
+            <div class="mod-kicker" style="margin-bottom:4px;">IPC-2152 工程檢核參考</div>
+            <div class="mono" id="ipcNoteText" style="font-size:11px;color:var(--dim);line-height:1.55;"></div>
+          </div>
+        </div>
+
+        <!-- Sub-Mode 2C: SMD Silkscreen Decoder -->
+        <div class="calc-subpane" id="calcSmd">
+          <div class="mod-card" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="smdCodeInput" class="smd-input-box" value="01C" maxlength="5" placeholder="輸入 01C / 472 / 4R7" autocomplete="off" />
+              <button type="button" class="hw-btn" id="smdClrBtn" style="height:36px;padding:0 12px;">CLR</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="preset-key is-active" data-smd="01C">01C</button>
+              <button type="button" class="preset-key" data-smd="472">472</button>
+              <button type="button" class="preset-key" data-smd="1001">1001</button>
+              <button type="button" class="preset-key" data-smd="4R7">4R7</button>
+              <button type="button" class="preset-key" data-smd="68X">68X</button>
+              <button type="button" class="preset-key" data-smd="30A">30A</button>
+            </div>
+            <!-- Braun ET66 Matrix Keypad -->
+            <div class="braun-keypad" id="smdKeypad">
+              <button type="button" class="et-key" data-k="7">7</button>
+              <button type="button" class="et-key" data-k="8">8</button>
+              <button type="button" class="et-key" data-k="9">9</button>
+              <button type="button" class="et-key et-key--alpha" data-k="A">A</button>
+              <button type="button" class="et-key et-key--alpha" data-k="B">B</button>
+
+              <button type="button" class="et-key" data-k="4">4</button>
+              <button type="button" class="et-key" data-k="5">5</button>
+              <button type="button" class="et-key" data-k="6">6</button>
+              <button type="button" class="et-key et-key--alpha" data-k="C">C</button>
+              <button type="button" class="et-key et-key--alpha" data-k="D">D</button>
+
+              <button type="button" class="et-key" data-k="1">1</button>
+              <button type="button" class="et-key" data-k="2">2</button>
+              <button type="button" class="et-key" data-k="3">3</button>
+              <button type="button" class="et-key et-key--alpha" data-k="R">R</button>
+              <button type="button" class="et-key et-key--alpha" data-k="X">X</button>
+
+              <button type="button" class="et-key" data-k="0">0</button>
+              <button type="button" class="et-key et-key--alpha" data-k="Y">Y</button>
+              <button type="button" class="et-key et-key--alpha" data-k="Z">Z</button>
+              <button type="button" class="et-key et-key--alpha" data-k="E">E</button>
+              <button type="button" class="et-key et-key--orange" data-k="BK">⌫</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3: [DIFF] PCBA 視覺比對                                     -->
+      <!-- =============================================================== -->
+      <section class="tab-view" id="viewDiff" aria-label="PCBA 視覺比對">
+        <div class="seg-strip" role="tablist">
+          <button type="button" class="seg-item is-active" data-diff="curtain">捲簾比對</button>
+          <button type="button" class="seg-item" data-diff="overlay">半透明疊圖</button>
+          <button type="button" class="seg-item" data-diff="pixel">差異高亮</button>
+        </div>
+
+        <div class="mod-card" style="padding:8px;">
+          <div class="diff-viewport" id="diffViewport">
+            <canvas id="diffCanvas"></canvas>
+            <div class="diff-badge-l"><span class="status-chip">REV.A 舊版</span></div>
+            <div class="diff-badge-r"><span class="status-chip status-chip--orange">REV.B 新打樣</span></div>
+          </div>
+
+          <div class="slider-wrap" style="margin-top:8px;">
+            <div class="slider-top">
+              <span class="slider-lbl" id="diffSliderLbl">捲簾位置（左右拖曳）</span>
+              <span class="slider-num is-orange" id="diffSliderVal">50%</span>
+            </div>
+            <input type="range" id="rngDiff" min="0" max="100" value="50" class="te-slider" />
+          </div>
+
+          <div class="diff-upload-grid">
+            <label class="src-btn" style="cursor:pointer;">
+              <span>載入舊版 A</span>
+              <input type="file" id="diffFileA" accept="image/*" hidden />
+            </label>
+            <label class="src-btn" style="cursor:pointer;">
+              <span>載入新版 B</span>
+              <input type="file" id="diffFileB" accept="image/*" hidden />
+            </label>
+            <button type="button" class="src-btn is-active" id="diffDemoBtn" style="padding:0 10px;">示範板</button>
+          </div>
+        </div>
+
+        <div class="mod-card">
+          <div class="mod-head" style="margin-bottom:4px;">
+            <div>
+              <div class="mod-kicker">ON-DEVICE INSPECTION · 100% 本機離線運算</div>
+              <div class="mod-title" id="diffInspectTitle">示範板異常檢核（拖曳捲簾找 3 處差異）</div>
+            </div>
+            <button type="button" class="hw-btn" id="diffHintsBtn">顯示標記</button>
+          </div>
+          <div class="defect-list" id="defectListEl">
+            <div class="defect-item">
+              <span class="mono" style="color:var(--orange);font-weight:700;">R14 · NC 漏件</span>
+              <span style="color:var(--dim);">0603 電阻空焊墊未上件</span>
+            </div>
+            <div class="defect-item">
+              <span class="mono" style="color:var(--orange);font-weight:700;">U1 · 焊反 180°</span>
+              <span style="color:var(--dim);">QFN-32 Pin-1 方向錯位</span>
+            </div>
+            <div class="defect-item">
+              <span class="mono" style="color:var(--orange);font-weight:700;">C08 · 墓碑偏移</span>
+              <span style="color:var(--dim);">去耦電容單側翹起立碑</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB 4: [CHK] BRING-UP 除錯檢查表 (Onyx Chapters Notched Spine)  -->
+      <!-- =============================================================== -->
+      <section class="tab-view" id="viewChk" aria-label="Bring-up 除錯檢查表">
+        <div class="mod-card">
+          <div class="mod-head" style="margin-bottom:2px;">
+            <div>
+              <div class="mod-kicker">BRING-UP SEQUENCE · 開機量測進度</div>
+              <div class="mod-title" id="chkSummaryTitle">已完成 0 / 12 項（依序點亮薄荷綠 PASS）</div>
+            </div>
+            <button type="button" class="hw-btn" id="chkResetBtn">重置</button>
+          </div>
+          <div class="chk-progress-bar"><div class="chk-progress-fill" id="chkProgFill"></div></div>
+        </div>
+
+        <!-- Onyx Chapters Notched Vertical Timeline -->
+        <div class="onyx-timeline" id="onyxTimeline"></div>
+
+        <!-- Lab Safety / Watch-Style Soldering Iron & Hydration Reminder -->
+        <div class="mod-card">
+          <div class="mod-head" style="margin-bottom:6px;">
+            <div>
+              <div class="mod-kicker">LAB SAFETY &amp; WATCH REMINDER</div>
+              <div class="mod-title">烙鐵電源檢查／起身喝水定時提醒</div>
+            </div>
+            <span class="status-chip" id="timerStateChip">STANDBY</span>
+          </div>
+          <div class="timer-row">
+            <span class="timer-clock" id="labTimerClock">30:00</span>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="hw-btn" data-tmin="15">15M</button>
+              <button type="button" class="hw-btn" data-tmin="30">30M</button>
+              <button type="button" class="hw-btn hw-btn--orange" id="timerStartBtn">START</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 3. BOTTOM ONYX CHAPTERS NOTCHED NAVIGATION BAR -->
+    <nav class="onyx-nav" aria-label="儀器章節切換">
+      <button type="button" class="onyx-tab is-active" data-view="viewSnap">
+        <span class="onyx-code">[SNAP]</span>
+        <span class="onyx-zh">拍照標記</span>
+      </button>
+      <button type="button" class="onyx-tab" data-view="viewCalc">
+        <span class="onyx-code">[CALC]</span>
+        <span class="onyx-zh">電氣速算</span>
+      </button>
+      <button type="button" class="onyx-tab" data-view="viewDiff">
+        <span class="onyx-code">[DIFF]</span>
+        <span class="onyx-zh">板圖比對</span>
+      </button>
+      <button type="button" class="onyx-tab" data-view="viewChk">
+        <span class="onyx-code">[CHK]</span>
+        <span class="onyx-zh">除錯清單</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- [EXPORT] ENGINEERING REPORT PNG MODAL -->
+  <div class="modal-bg" id="exportModal" role="dialog" aria-modal="true" aria-label="匯出工程標記報告">
+    <div class="modal-box">
+      <div class="mod-head" style="margin-bottom:0;">
+        <span class="mod-kicker" style="color:var(--orange);">BENCH.01 · ENGINEERING REPORT PNG</span>
+        <button type="button" class="hw-btn" id="closeExportBtn">CLOSE ✕</button>
+      </div>
+      <div class="seg-strip cols-2">
+        <button type="button" class="seg-item is-active" id="expDarkBtn">黑底實驗室版</button>
+        <button type="button" class="seg-item" id="expLightBtn">白底報告版</button>
+      </div>
+      <img id="exportPreviewImg" class="report-img" alt="工程標記報告預覽" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button type="button" class="hw-btn hw-btn--orange" id="shareReportBtn" style="height:36px;">AirDrop / 分享</button>
+        <button type="button" class="hw-btn" id="dlReportBtn" style="height:36px;color:var(--text);">下載 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         0. TACTILE HARDWARE HAPTICS + MECHANICAL DETENT CLICK (Zero Assets)
+         ===================================================================== */
+      const haptics = {
+        enabled: true,
+        ac: null,
+        lastMs: 0,
+        tick: function (heavy) {
+          if (!this.enabled) return;
+          const now = performance.now();
+          if (now - this.lastMs < 28) return;
+          this.lastMs = now;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(heavy ? 12 : 6); } catch (_) {}
+          }
+          try {
+            if (!this.ac) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              this.ac = new AC();
+            }
+            if (this.ac.state === 'suspended') this.ac.resume();
+            const t = this.ac.currentTime;
+            const osc = this.ac.createOscillator();
+            const gain = this.ac.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(heavy ? 1150 : 1680, t);
+            osc.frequency.exponentialRampToValueAtTime(heavy ? 240 : 420, t + 0.014);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(heavy ? 0.055 : 0.032, t + 0.002);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
+            osc.connect(gain); gain.connect(this.ac.destination);
+            osc.start(t); osc.stop(t + 0.02);
+          } catch (_) {}
+        }
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove('is-show'); }, 1700);
+      }
+
+      document.getElementById('hapticToggleBtn').addEventListener('click', function () {
+        haptics.enabled = !haptics.enabled;
+        this.textContent = haptics.enabled ? 'SFX ON' : 'SFX OFF';
+        this.classList.toggle('is-on', haptics.enabled);
+        if (haptics.enabled) haptics.tick(true);
+      });
+
+      /* =====================================================================
+         1. TAB NAVIGATION (Onyx Chapters Notched Bar)
+         ===================================================================== */
+      let activeView = 'viewSnap';
+      function switchView(viewId) {
+        activeView = viewId;
+        haptics.tick(false);
+        document.querySelectorAll('.tab-view').forEach(function (v) {
+          v.classList.toggle('is-active', v.id === viewId);
+        });
+        document.querySelectorAll('.onyx-tab').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-view') === viewId);
+        });
+        requestAnimationFrame(function () {
+          if (viewId === 'viewSnap') drawSnap();
+          if (viewId === 'viewDiff') drawDiff();
+        });
+      }
+      document.querySelectorAll('.onyx-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchView(btn.getAttribute('data-view')); });
+      });
+
+      /* =====================================================================
+         2. TAB 1: [SNAP] PCB / OSCILLOSCOPE CAMERA & MAGNETIC PROBE TAGGER
+         ===================================================================== */
+      const snapCanvas = document.getElementById('snapCanvas');
+      const snapCtx = snapCanvas.getContext('2d');
+      const snapViewport = document.getElementById('snapViewport');
+      const liveCamVideo = document.getElementById('liveCamVideo');
+
+      // Anchor test pads on the procedural Demo PCB (normalized 0..1)
+      const DEMO_PADS = [
+        { id: 'TP12',    x: 0.74, y: 0.33 },
+        { id: '3.3V_SB', x: 0.24, y: 0.32 },
+        { id: 'Clock',   x: 0.68, y: 0.68 },
+        { id: 'I2C',     x: 0.28, y: 0.72 },
+        { id: 'Ripple',  x: 0.50, y: 0.25 },
+        { id: 'U1_PIN1', x: 0.43, y: 0.41 }
+      ];
+
+      const snapState = {
+        source: 'pcb', // 'pcb' | 'scope' | 'photo' | 'cam'
+        showGrid: true,
+        magnetSnap: true,
+        photoImg: null,
+        camStream: null,
+        exportTheme: 'dark',
+        tags: [
+          { id: 1, label: '3.3V_SB', note: '3.31V · PASS', tx: 0.24, ty: 0.32, lx: 0.22, ly: 0.19 },
+          { id: 2, label: 'TP12',    note: '1.80V · OK',   tx: 0.74, ty: 0.33, lx: 0.78, ly: 0.19 },
+          { id: 3, label: 'Clock',   note: '24.000MHz',    tx: 0.68, ty: 0.68, lx: 0.77, ly: 0.86 }
+        ],
+        nextId: 4
+      };
+
+      /* Procedural High-Detail Lab PCBA Canvas Renderer (reused in SNAP & DIFF!) */
+      function drawProceduralPCB(ctx, w, h, variant) {
+        // Matte dark lab solder-mask PCB substrate
+        ctx.fillStyle = '#0D1914';
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle copper plane grid sheen
+        ctx.strokeStyle = 'rgba(0, 230, 118, 0.05)';
+        ctx.lineWidth = 1;
+        for (let x = 16; x < w; x += 18) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 16; y < h; y += 18) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Board perimeter silkscreen
+        ctx.strokeStyle = 'rgba(244, 244, 245, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 14, w - 28, h - 28);
+
+        // Copper routing traces
+        ctx.strokeStyle = '#1E4A38';
+        ctx.lineWidth = 2.2;
+        const traces = [
+          [[0.24,0.32],[0.36,0.32],[0.44,0.40]],
+          [[0.74,0.33],[0.64,0.33],[0.56,0.40]],
+          [[0.68,0.68],[0.58,0.68],[0.54,0.58]],
+          [[0.28,0.72],[0.38,0.72],[0.45,0.60]],
+          [[0.50,0.25],[0.50,0.38]],
+          [[0.24,0.32],[0.24,0.50],[0.34,0.50]]
+        ];
+        traces.forEach(function (pts) {
+          ctx.beginPath();
+          pts.forEach(function (p, i) {
+            if (i === 0) ctx.moveTo(p[0] * w, p[1] * h);
+            else ctx.lineTo(p[0] * w, p[1] * h);
+          });
+          ctx.stroke();
+        });
+
+        // Main QFN-32 MCU (U1) in Center
+        const uSize = Math.min(w, h) * 0.24;
+        const ux = w * 0.5 - uSize * 0.5;
+        const uy = h * 0.5 - uSize * 0.5;
+
+        // Solder pads around QFN
+        ctx.fillStyle = '#C9A84C';
+        for (let i = 0; i < 6; i++) {
+          const off = (i + 0.5) * (uSize / 6);
+          ctx.fillRect(ux + off - 2, uy - 5, 4, 5);
+          ctx.fillRect(ux + off - 2, uy + uSize, 4, 5);
+          ctx.fillRect(ux - 5, uy + off - 2, 5, 4);
+          ctx.fillRect(ux + uSize, uy + off - 2, 5, 4);
+        }
+
+        ctx.fillStyle = '#1A1A1E';
+        ctx.strokeStyle = '#4A4A52';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(ux, uy, uSize, uSize);
+        ctx.strokeRect(ux, uy, uSize, uSize);
+
+        // Pin-1 Orientation Dot (Defect #2 in Rev.B: rotated 180 deg to bottom-right!)
+        ctx.fillStyle = '#E4E4E8';
+        ctx.beginPath();
+        if (variant === 'revB') {
+          ctx.arc(ux + uSize - 8, uy + uSize - 8, 2.8, 0, Math.PI * 2);
+        } else {
+          ctx.arc(ux + 8, uy + 8, 2.8, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = '#9A9AA6';
+        ctx.font = '700 9px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('STM32H7', w * 0.5, h * 0.5 + 3);
+        ctx.fillStyle = '#FAFAFA';
+        ctx.fillText('U1', w * 0.5, uy - 9);
+
+        // LDO Regulator U2 (Top-Left)
+        ctx.fillStyle = '#1C1C22';
+        ctx.strokeStyle = '#555560';
+        ctx.fillRect(w * 0.17, h * 0.42, 26, 18);
+        ctx.strokeRect(w * 0.17, h * 0.42, 26, 18);
+        ctx.fillStyle = '#C9A84C';
+        ctx.fillRect(w * 0.17 - 4, h * 0.42 + 4, 4, 10);
+        ctx.fillRect(w * 0.17 + 26, h * 0.42 + 2, 4, 4);
+        ctx.fillRect(w * 0.17 + 26, h * 0.42 + 12, 4, 4);
+        ctx.fillStyle = '#D4D4D8';
+        ctx.fillText('U2 LDO', w * 0.17 + 13, h * 0.42 - 5);
+
+        // 24MHz Crystal Y1 (Bottom-Right)
+        ctx.fillStyle = '#8F939C';
+        ctx.strokeStyle = '#2B2B32';
+        ctx.fillRect(w * 0.65, h * 0.56, 26, 16);
+        ctx.strokeRect(w * 0.65, h * 0.56, 26, 16);
+        ctx.fillStyle = '#111';
+        ctx.font = '700 8px ui-monospace, monospace';
+        ctx.fillText('24M', w * 0.65 + 13, h * 0.56 + 11);
+
+        // SMD 0603 Resistor R14 (Defect #1 in Rev.B: Missing / NC bare pads!)
+        const r14x = w * 0.72, r14y = h * 0.42;
+        ctx.fillStyle = '#D4B254';
+        ctx.fillRect(r14x, r14y, 6, 9);
+        ctx.fillRect(r14x + 14, r14y, 6, 9);
+        if (variant !== 'revB') {
+          ctx.fillStyle = '#16161A';
+          ctx.fillRect(r14x + 5, r14y + 1, 10, 7);
+          ctx.fillStyle = '#E0E0E5';
+          ctx.font = '700 6.5px ui-monospace, monospace';
+          ctx.fillText('472', r14x + 10, r14y + 6.5);
+        }
+        ctx.fillStyle = '#D4D4D8';
+        ctx.font = '700 8px ui-monospace, monospace';
+        ctx.fillText('R14', r14x + 10, r14y - 4);
+
+        // SMD MLCC Capacitor C08 (Defect #3 in Rev.B: Tombstoned / skewed!)
+        const c08x = w * 0.28, c08y = h * 0.56;
+        ctx.fillStyle = '#D4B254';
+        ctx.fillRect(c08x, c08y, 6, 9);
+        ctx.fillRect(c08x + 14, c08y, 6, 9);
+        ctx.save();
+        if (variant === 'revB') {
+          ctx.translate(c08x + 4, c08y + 4);
+          ctx.rotate(-0.62);
+          ctx.fillStyle = '#B88450';
+          ctx.fillRect(-3, -4, 13, 7);
+        } else {
+          ctx.fillStyle = '#B88450';
+          ctx.fillRect(c08x + 5, c08y + 1, 10, 7);
+        }
+        ctx.restore();
+        ctx.fillStyle = '#D4D4D8';
+        ctx.fillText('C08', c08x + 10, c08y - 4);
+
+        // Gold ENIG Test Pads (Snap Targets!)
+        DEMO_PADS.forEach(function (pad) {
+          if (pad.id === 'U1_PIN1') return;
+          const px = pad.x * w, py = pad.y * h;
+          ctx.fillStyle = '#E0BC58';
+          ctx.beginPath();
+          ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0D1914';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(250,250,250,0.72)';
+          ctx.font = '700 8px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(pad.id, px, py + 15);
+        });
+      }
+
+      /* Procedural Lab Oscilloscope Screen Renderer */
+      function drawProceduralScope(ctx, w, h) {
+        ctx.fillStyle = '#05070A';
+        ctx.fillRect(0, 0, w, h);
+        // Graticule
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 10; i++) {
+          ctx.beginPath(); ctx.moveTo((w * i) / 10, 0); ctx.lineTo((w * i) / 10, h); ctx.stroke();
+        }
+        for (let j = 1; j < 8; j++) {
+          ctx.beginPath(); ctx.moveTo(0, (h * j) / 8); ctx.lineTo(w, (h * j) / 8); ctx.stroke();
+        }
+        // CH1: 3.3V Rail with switching ripple (Mint)
+        ctx.strokeStyle = '#00E676';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const y = h * 0.32 + Math.sin(x * 0.14) * 5 + Math.sin(x * 0.43) * 2.5;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        // CH2: I2C / Clock Square Wave (Amber/Cyan)
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 1) {
+          const high = Math.floor(x / 26) % 2 === 0;
+          const y = high ? h * 0.62 : h * 0.78;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#00E676';
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('CH1 50mV/div AC · 18mVpp', 10, h - 24);
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillText('CH2 2.0V/div DC · 24.00MHz', 10, h - 10);
+      }
+
+      function renderSnapToCtx(ctx, w, h, forExport) {
+        if (snapState.source === 'photo' && snapState.photoImg) {
+          ctx.fillStyle = '#070809';
+          ctx.fillRect(0, 0, w, h);
+          const img = snapState.photoImg;
+          const sc = Math.min(w / img.width, h / img.height);
+          const iw = img.width * sc, ih = img.height * sc;
+          ctx.drawImage(img, (w - iw) * 0.5, (h - ih) * 0.5, iw, ih);
+        } else if (snapState.source === 'cam' && snapState.camStream && liveCamVideo.readyState >= 2) {
+          if (forExport) ctx.drawImage(liveCamVideo, 0, 0, w, h);
+          else ctx.clearRect(0, 0, w, h);
+        } else if (snapState.source === 'scope') {
+          drawProceduralScope(ctx, w, h);
+        } else {
+          drawProceduralPCB(ctx, w, h, 'revA');
+        }
+
+        // Optional Alignment Grid
+        if (snapState.showGrid && !forExport) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 4]);
+          ctx.beginPath();
+          ctx.moveTo(w / 3, 0); ctx.lineTo(w / 3, h);
+          ctx.moveTo((w * 2) / 3, 0); ctx.lineTo((w * 2) / 3, h);
+          ctx.moveTo(0, h / 3); ctx.lineTo(w, h / 3);
+          ctx.moveTo(0, (h * 2) / 3); ctx.lineTo(w, (h * 2) / 3);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw All Signal-Orange Probe Callout Arrows & Pills
+        const scale = forExport ? (w / 380) : 1;
+        snapState.tags.forEach(function (t) {
+          const tx = t.tx * w, ty = t.ty * h;
+          const lx = t.lx * w, ly = t.ly * h;
+
+          // Leader Line
+          ctx.strokeStyle = '#FF5722';
+          ctx.lineWidth = 2 * scale;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          // Probe Arrowhead at tip (tx, ty)
+          const ang = Math.atan2(ty - ly, tx - lx);
+          const ah = 8 * scale;
+          ctx.fillStyle = '#FF5722';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx - Math.cos(ang - 0.45) * ah, ty - Math.sin(ang - 0.45) * ah);
+          ctx.lineTo(tx - Math.cos(ang + 0.45) * ah, ty - Math.sin(ang + 0.45) * ah);
+          ctx.closePath();
+          ctx.fill();
+
+          // Precision Target Reticle Circle at tip
+          ctx.strokeStyle = '#FF5722';
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 5.5 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Capsule Label Pill at (lx, ly)
+          const txt = t.label + (t.note ? (' · ' + t.note.split(' ')[0]) : '');
+          ctx.font = '800 ' + Math.round(10.5 * scale) + 'px "SF Mono", ui-monospace, monospace';
+          const tw = ctx.measureText(txt).width;
+          const pw = tw + 14 * scale;
+          const ph = 20 * scale;
+          const px = Math.max(4, Math.min(w - pw - 4, lx - pw * 0.5));
+          const py = Math.max(4, Math.min(h - ph - 4, ly - ph * 0.5));
+
+          ctx.fillStyle = '#000000';
+          ctx.strokeStyle = '#FF5722';
+          ctx.lineWidth = 1.4 * scale;
+          ctx.fillRect(px, py, pw, ph);
+          ctx.strokeRect(px, py, pw, ph);
+
+          ctx.fillStyle = '#FF5722';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, px + pw * 0.5, py + ph * 0.5 + 0.5);
+        });
+      }
+
+      function drawSnap() {
+        const r = snapCanvas.getBoundingClientRect();
+        if (r.width < 20 || r.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (snapCanvas.width !== Math.round(r.width * dpr) || snapCanvas.height !== Math.round(r.height * dpr)) {
+          snapCanvas.width = Math.round(r.width * dpr);
+          snapCanvas.height = Math.round(r.height * dpr);
+        }
+        snapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderSnapToCtx(snapCtx, r.width, r.height, false);
+      }
+
+      function renderProbeList() {
+        const host = document.getElementById('probeListEl');
+        if (!snapState.tags.length) {
+          host.innerHTML = '<div class="mono" style="font-size:10.5px;color:var(--faint);padding:6px 0;">點擊上方膠囊標籤放置探棒標記</div>';
+          return;
+        }
+        host.innerHTML = snapState.tags.map(function (t) {
+          return (
+            '<div class="probe-row">' +
+              '<span class="probe-row-lbl">' + t.label + '</span>' +
+              '<input type="text" class="probe-note-in" data-note-id="' + t.id + '" value="' + t.note.replace(/"/g, '&quot;') + '" placeholder="量測備註 (e.g. 3.31V)" />' +
+              '<button type="button" class="mini-x" data-del-tag="' + t.id + '">✕</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        host.querySelectorAll('.probe-note-in').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            const id = parseInt(inp.getAttribute('data-note-id'), 10);
+            const t = snapState.tags.find(function (x) { return x.id === id; });
+            if (t) { t.note = inp.value; drawSnap(); }
+          });
+        });
+        host.querySelectorAll('[data-del-tag]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = parseInt(btn.getAttribute('data-del-tag'), 10);
+            snapState.tags = snapState.tags.filter(function (x) { return x.id !== id; });
+            haptics.tick(false);
+            renderProbeList();
+            drawSnap();
+          });
+        });
+      }
+
+      // Single-Hand Drag for Probe Tip OR Label Pill with Magnetic Snap!
+      let dragProbe = null;
+      snapCanvas.addEventListener('pointerdown', function (e) {
+        const r = snapCanvas.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width;
+        const ny = (e.clientY - r.top) / r.height;
+        let best = null, minD = 0.11;
+        snapState.tags.forEach(function (t) {
+          const dt = Math.hypot(t.tx - nx, t.ty - ny);
+          const dl = Math.hypot(t.lx - nx, t.ly - ny);
+          if (dt < minD) { minD = dt; best = { tag: t, part: 'tip' }; }
+          if (dl < minD) { minD = dl; best = { tag: t, part: 'lbl' }; }
+        });
+        if (best) {
+          dragProbe = best;
+          snapCanvas.setPointerCapture && snapCanvas.setPointerCapture(e.pointerId);
+          haptics.tick(false);
+        }
+      });
+      snapCanvas.addEventListener('pointermove', function (e) {
+        if (!dragProbe) return;
+        const r = snapCanvas.getBoundingClientRect();
+        let nx = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / r.width));
+        let ny = Math.max(0.06, Math.min(0.94, (e.clientY - r.top) / r.height));
+        if (dragProbe.part === 'tip') {
+          if (snapState.magnetSnap && snapState.source === 'pcb') {
+            DEMO_PADS.forEach(function (pad) {
+              if (Math.hypot(pad.x - nx, pad.y - ny) < 0.055) {
+                if (dragProbe.tag.tx !== pad.x || dragProbe.tag.ty !== pad.y) haptics.tick(true);
+                nx = pad.x; ny = pad.y;
+              }
+            });
+          }
+          dragProbe.tag.tx = nx;
+          dragProbe.tag.ty = ny;
+        } else {
+          dragProbe.tag.lx = nx;
+          dragProbe.tag.ly = ny;
+        }
+        drawSnap();
+      });
+      snapCanvas.addEventListener('pointerup', function () { dragProbe = null; });
+      snapCanvas.addEventListener('pointercancel', function () { dragProbe = null; });
+
+      // Add Tag Preset Chips
+      document.querySelectorAll('.probe-chip[data-tag]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const lbl = btn.getAttribute('data-tag');
+          const note = btn.getAttribute('data-note') || '';
+          const matchPad = DEMO_PADS.find(function (p) { return p.id === lbl; });
+          const tx = matchPad ? matchPad.x : (0.3 + Math.random() * 0.4);
+          const ty = matchPad ? matchPad.y : (0.3 + Math.random() * 0.4);
+          snapState.tags.push({
+            id: snapState.nextId++,
+            label: lbl,
+            note: note,
+            tx: tx,
+            ty: ty,
+            lx: Math.max(0.16, Math.min(0.84, tx + (tx > 0.5 ? 0.1 : -0.1))),
+            ly: Math.max(0.14, Math.min(0.86, ty - 0.14))
+          });
+          haptics.tick(true);
+          renderProbeList();
+          drawSnap();
+          showToast('已吸附探棒：' + lbl);
+        });
+      });
+
+      document.getElementById('addCustomTagBtn').addEventListener('click', function () {
+        const name = window.prompt('輸入測試點名稱（例如：VDD_1V2、MOS_G）', 'TP_NEW');
+        if (!name || !name.trim()) return;
+        snapState.tags.push({
+          id: snapState.nextId++,
+          label: name.trim().slice(0, 10),
+          note: 'MEAS',
+          tx: 0.5, ty: 0.5, lx: 0.5, ly: 0.22
+        });
+        haptics.tick(true);
+        renderProbeList();
+        drawSnap();
+      });
+
+      document.getElementById('clearTagsBtn').addEventListener('click', function () {
+        snapState.tags = [];
+        haptics.tick(false);
+        renderProbeList();
+        drawSnap();
+      });
+
+      document.getElementById('gridToggleBtn').addEventListener('click', function () {
+        snapState.showGrid = !snapState.showGrid;
+        this.classList.toggle('is-active', snapState.showGrid);
+        haptics.tick(false);
+        drawSnap();
+      });
+      document.getElementById('snapMagnetBtn').addEventListener('click', function () {
+        snapState.magnetSnap = !snapState.magnetSnap;
+        this.classList.toggle('is-active', snapState.magnetSnap);
+        haptics.tick(false);
+      });
+
+      function stopCam() {
+        if (snapState.camStream) {
+          snapState.camStream.getTracks().forEach(function (tr) { tr.stop(); });
+          snapState.camStream = null;
+        }
+        snapViewport.classList.remove('is-live-cam');
+      }
+      function setSnapSourceBtns(activeId) {
+        ['liveCamBtn', 'demoPcbBtn', 'demoScopeBtn'].forEach(function (id) {
+          document.getElementById(id).classList.toggle('is-active', id === activeId);
+        });
+      }
+
+      document.getElementById('demoPcbBtn').addEventListener('click', function () {
+        stopCam(); snapState.source = 'pcb'; setSnapSourceBtns('demoPcbBtn');
+        document.getElementById('snapModeLbl').textContent = 'DEMO · PCBA';
+        haptics.tick(false); drawSnap();
+      });
+      document.getElementById('demoScopeBtn').addEventListener('click', function () {
+        stopCam(); snapState.source = 'scope'; setSnapSourceBtns('demoScopeBtn');
+        document.getElementById('snapModeLbl').textContent = 'DEMO · SCOPE';
+        haptics.tick(false); drawSnap();
+      });
+      document.getElementById('snapPhotoInput').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        stopCam();
+        const img = new Image();
+        img.onload = function () {
+          snapState.photoImg = img; snapState.source = 'photo';
+          setSnapSourceBtns('');
+          document.getElementById('snapModeLbl').textContent = 'PHOTO · LAB';
+          drawSnap(); showToast('已載入實驗室照片');
+        };
+        img.src = URL.createObjectURL(f);
+      });
+      document.getElementById('liveCamBtn').addEventListener('click', async function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('此環境不支援即時鏡頭，請點「拍照/選圖」');
+          return;
+        }
+        try {
+          stopCam();
+          const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+          snapState.camStream = st;
+          liveCamVideo.srcObject = st;
+          snapState.source = 'cam';
+          snapViewport.classList.add('is-live-cam');
+          setSnapSourceBtns('liveCamBtn');
+          document.getElementById('snapModeLbl').textContent = 'LIVE · CAM';
+          drawSnap();
+        } catch (_) {
+          showToast('無法開啟鏡頭，請改用「拍照/選圖」');
+        }
+      });
+
+      /* =====================================================================
+         3. TAB 2: [CALC] E24/E96 DIVIDER + IPC-2152 + COMPLETE EIA-96 SMD
+         ===================================================================== */
+      const E24 = [1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+      const E96 = [
+        100,102,105,107,110,113,115,118,121,124,127,130,133,137,140,143,147,150,154,158,162,165,169,174,
+        178,182,187,191,196,200,205,210,215,221,226,232,237,243,249,255,261,267,274,280,287,294,301,309,
+        316,324,332,340,348,357,365,374,383,392,402,412,422,432,442,453,464,475,487,499,511,523,536,549,
+        562,576,590,604,619,634,649,665,681,698,715,732,750,768,787,806,825,845,866,887,909,931,953,976
+      ];
+
+      function fmtOhm(val) {
+        if (val >= 1e6) return (val / 1e6).toFixed(val % 1e6 === 0 ? 1 : 2) + ' MΩ';
+        if (val >= 1e3) return (val / 1e3).toFixed(val >= 1e5 ? 0 : (val % 1e3 === 0 ? 1 : 2)).replace(/\.00$/, '.0') + ' kΩ';
+        if (val < 10) return val.toFixed(2).replace(/0$/, '') + ' Ω';
+        return val.toFixed(1).replace(/\.0$/, '') + ' Ω';
+      }
+
+      const calcState = {
+        mode: 'divider', // 'divider' | 'ipc' | 'smd'
+        series: 'E24',
+        vin: 5.0,
+        vout: 3.3,
+        selectedPairIdx: 0,
+        oz: 1,
+        layer: 'outer',
+        amps: 2.5,
+        dT: 10,
+        smd: '01C'
+      };
+
+      function buildResistorPool(series) {
+        const base = series === 'E96' ? E96.map(function (v) { return v / 100; }) : E24;
+        const mults = [1e3, 1e4, 1e5];
+        const out = [];
+        mults.forEach(function (m) {
+          base.forEach(function (b) { out.push(Math.round(b * m)); });
+        });
+        out.push(1000000);
+        return out;
+      }
+
+      function computeDivider() {
+        const vin = calcState.vin;
+        const target = Math.min(vin - 0.1, calcState.vout);
+        const pool = buildResistorPool(calcState.series);
+        const matches = [];
+
+        for (let i = 0; i < pool.length; i++) {
+          const r2 = pool[i];
+          const idealR1 = r2 * (vin / target - 1);
+          if (idealR1 < 1000 || idealR1 > 1000000) continue;
+          // Binary search nearest r1
+          let lo = 0, hi = pool.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (pool[mid] < idealR1) lo = mid + 1; else hi = mid;
+          }
+          const candIdxs = [lo, Math.max(0, lo - 1)];
+          candIdxs.forEach(function (ci) {
+            const r1 = pool[ci];
+            const actual = vin * (r2 / (r1 + r2));
+            const errPct = ((actual - target) / target) * 100;
+            const iqUa = (vin / (r1 + r2)) * 1e6;
+            matches.push({ r1, r2, actual, errPct, absErr: Math.abs(errPct), iqUa });
+          });
+        }
+        matches.sort(function (a, b) {
+          if (Math.abs(a.absErr - b.absErr) > 0.05) return a.absErr - b.absErr;
+          return Math.abs(a.iqUa - 200) - Math.abs(b.iqUa - 200);
+        });
+        // Deduplicate by r1/r2
+        const top = [];
+        const seen = {};
+        for (let i = 0; i < matches.length && top.length < 3; i++) {
+          const k = matches[i].r1 + '_' + matches[i].r2;
+          if (!seen[k]) { seen[k] = 1; top.push(matches[i]); }
+        }
+        return top;
+      }
+
+      function decodeSMD(raw) {
+        const s = (raw || '').trim().toUpperCase();
+        if (!s) return { ok: false, main: '---', unit: 'Ω', series: 'WAIT', pkg: '0402 / 0603', tol: '--' };
+        // R-notation (e.g. 4R7, R22, 10R5)
+        if (/^[0-9]*R[0-9]+$/.test(s)) {
+          const val = parseFloat(s.replace('R', '.'));
+          return { ok: true, val, main: fmtOhm(val).replace(/ [Mk]?Ω$/, ''), unit: fmtOhm(val).split(' ')[1], series: 'R-CODE', pkg: '0603 / 0805', tol: '±1% / ±5%' };
+        }
+        // EIA-96: 2 digits (01..96) + 1 letter
+        const eiaM = s.match(/^([0-9]{2})([ZYRXSABHCDEF])$/);
+        if (eiaM) {
+          const idx = parseInt(eiaM[1], 10) - 1;
+          const multMap = { Z: 0.001, Y: 0.01, R: 0.01, X: 0.1, S: 0.1, A: 1, B: 10, H: 10, C: 100, D: 1000, E: 10000, F: 100000 };
+          if (idx >= 0 && idx < 96) {
+            const val = E96[idx] * multMap[eiaM[2]];
+            const formatted = fmtOhm(val).split(' ');
+            return { ok: true, val, main: formatted[0], unit: formatted[1], series: 'EIA-96', pkg: '0603 (常見)', tol: '±1%' };
+          }
+        }
+        // 3-digit standard (e.g. 472 -> 47 * 10^2)
+        if (/^[0-9]{3}$/.test(s)) {
+          const sig = parseInt(s.slice(0, 2), 10);
+          const exp = parseInt(s[2], 10);
+          const val = sig * Math.pow(10, exp);
+          const formatted = fmtOhm(val).split(' ');
+          return { ok: true, val, main: formatted[0], unit: formatted[1], series: '3-DIGIT E24', pkg: '0603 / 0805', tol: '±5%' };
+        }
+        // 4-digit precision (e.g. 1001 -> 100 * 10^1)
+        if (/^[0-9]{4}$/.test(s)) {
+          const sig = parseInt(s.slice(0, 3), 10);
+          const exp = parseInt(s[3], 10);
+          const val = sig * Math.pow(10, exp);
+          const formatted = fmtOhm(val).split(' ');
+          return { ok: true, val, main: formatted[0], unit: formatted[1], series: '4-DIGIT E96', pkg: '0805 / 1206', tol: '±1%' };
+        }
+        return { ok: false, main: 'ERR', unit: 'CODE', series: 'UNKNOWN', pkg: '0402 無印字', tol: '--' };
+      }
+
+      function syncCalcUI() {
+        const lcdMode = document.getElementById('lcdModeLabel');
+        const lcdStatus = document.getElementById('lcdStatusPill');
+        const lcdMain = document.getElementById('lcdMainVal');
+        const lcdUnit = document.getElementById('lcdMainUnit');
+        const k1 = document.getElementById('lcdK1'), v1 = document.getElementById('lcdV1');
+        const k2 = document.getElementById('lcdK2'), v2 = document.getElementById('lcdV2');
+        const k3 = document.getElementById('lcdK3'), v3 = document.getElementById('lcdV3');
+
+        if (calcState.mode === 'divider') {
+          const top = computeDivider();
+          const chosen = top[calcState.selectedPairIdx] || top[0];
+          document.getElementById('divVinLbl').textContent = calcState.vin.toFixed(2) + ' V';
+          document.getElementById('divVoutLbl').textContent = calcState.vout.toFixed(2) + ' V';
+          lcdMode.textContent = calcState.series + ' VOLTAGE DIVIDER · VIN ' + calcState.vin.toFixed(1) + 'V';
+          if (chosen) {
+            lcdMain.textContent = chosen.actual.toFixed(3);
+            lcdUnit.textContent = 'V OUT';
+            const pass = chosen.absErr <= 1.0;
+            lcdStatus.textContent = 'ERR ' + (chosen.errPct >= 0 ? '+' : '') + chosen.errPct.toFixed(2) + '% · ' + (pass ? 'PASS' : 'CHECK');
+            lcdStatus.className = 'status-chip ' + (pass ? 'status-chip--mint' : 'status-chip--orange');
+            k1.textContent = 'R1 (上拉)'; v1.textContent = fmtOhm(chosen.r1);
+            k2.textContent = 'R2 (下拉)'; v2.textContent = fmtOhm(chosen.r2);
+            k3.textContent = '靜態電流'; v3.textContent = chosen.iqUa >= 1000 ? (chosen.iqUa / 1000).toFixed(2) + ' mA' : Math.round(chosen.iqUa) + ' µA';
+            v3.className = 'lcd-cell-v is-mint';
+
+            document.getElementById('resMatchList').innerHTML = top.map(function (m, idx) {
+              const sel = idx === calcState.selectedPairIdx;
+              return (
+                '<div class="res-row ' + (sel ? 'is-best' : '') + '" data-pair-idx="' + idx + '" style="cursor:pointer;">' +
+                  '<span style="color:' + (sel ? 'var(--mint)' : 'var(--dim)') + ';font-weight:800;">0' + (idx + 1) + '</span>' +
+                  '<span>R1 ' + fmtOhm(m.r1) + '</span>' +
+                  '<span>R2 ' + fmtOhm(m.r2) + '</span>' +
+                  '<span style="color:' + (m.absErr <= 0.5 ? 'var(--mint)' : 'var(--orange)') + ';font-weight:700;">' + (m.errPct >= 0 ? '+' : '') + m.errPct.toFixed(2) + '%</span>' +
+                '</div>'
+              );
+            }).join('');
+
+            document.querySelectorAll('.res-row[data-pair-idx]').forEach(function (row) {
+              row.addEventListener('click', function () {
+                calcState.selectedPairIdx = parseInt(row.getAttribute('data-pair-idx'), 10);
+                haptics.tick(false);
+                syncCalcUI();
+              });
+            });
+          }
+        } else if (calcState.mode === 'ipc') {
+          // IPC-2152 / IPC-2221 conservative trace width calculation
+          const k = calcState.layer === 'outer' ? 0.048 : 0.024;
+          const areaMil2 = Math.pow(calcState.amps / (k * Math.pow(calcState.dT, 0.44)), 1 / 0.725);
+          const thicknessMil = calcState.oz * 1.378;
+          const widthMil = areaMil2 / thicknessMil;
+          const widthMm = widthMil * 0.0254;
+          // Copper resistance per inch (ohm/in) at 25°C + ΔT
+          const rho = 1.724e-6 * (1 + 0.00393 * (calcState.dT + 5));
+          const areaCm2 = areaMil2 * 6.4516e-6;
+          const rPerIn = (rho * 2.54) / Math.max(areaCm2, 1e-9);
+          const vDropMv = rPerIn * calcState.amps * 1000;
+
+          document.getElementById('ipcAmpLbl').textContent = calcState.amps.toFixed(1) + ' A';
+          document.getElementById('ipcTempLbl').textContent = calcState.dT + ' °C';
+          lcdMode.textContent = 'IPC-2152 TRACE WIDTH · ' + calcState.oz + 'OZ ' + calcState.layer.toUpperCase();
+          lcdMain.textContent = widthMil >= 100 ? widthMil.toFixed(0) : widthMil.toFixed(1);
+          lcdUnit.textContent = 'mil';
+          lcdStatus.textContent = widthMm.toFixed(2) + ' mm · SAFE';
+          lcdStatus.className = 'status-chip status-chip--mint';
+
+          k1.textContent = '線寬 (MM)'; v1.textContent = widthMm.toFixed(2) + ' mm';
+          k2.textContent = '截面積';    v2.textContent = areaMil2.toFixed(0) + ' mil²';
+          k3.textContent = '壓降 / IN'; v3.textContent = vDropMv.toFixed(1) + ' mV';
+          v3.className = 'lcd-cell-v is-mint';
+
+          document.getElementById('ipcNoteText').textContent =
+            '建議最小走線寬度 ' + widthMil.toFixed(1) + ' mil (' + widthMm.toFixed(2) + ' mm)｜' +
+            '銅厚 ' + calcState.oz + ' oz (' + thicknessMil.toFixed(2) + ' mil)｜' +
+            '每英吋電阻 ' + (rPerIn * 1000).toFixed(1) + ' mΩ，承載 ' + calcState.amps.toFixed(1) + 'A 溫升約 +' + calcState.dT + '°C。';
+        } else {
+          const dec = decodeSMD(calcState.smd);
+          lcdMode.textContent = 'SMD SILKSCREEN DECODER · ' + dec.series;
+          lcdMain.textContent = dec.main;
+          lcdUnit.textContent = dec.unit;
+          lcdStatus.textContent = dec.ok ? (dec.series + ' · PASS') : 'INVALID CODE';
+          lcdStatus.className = 'status-chip ' + (dec.ok ? 'status-chip--mint' : 'status-chip--orange');
+          k1.textContent = '常見封裝'; v1.textContent = dec.pkg;
+          k2.textContent = '精度公差'; v2.textContent = dec.tol;
+          k3.textContent = '絲印代碼'; v3.textContent = calcState.smd || '--';
+          v3.className = 'lcd-cell-v is-mint';
+        }
+      }
+
+      // Calc Mode Switch
+      document.querySelectorAll('.seg-item[data-calc]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          calcState.mode = btn.getAttribute('data-calc');
+          haptics.tick(false);
+          document.querySelectorAll('.seg-item[data-calc]').forEach(function (x) {
+            x.classList.toggle('is-active', x.getAttribute('data-calc') === calcState.mode);
+          });
+          document.getElementById('calcDivider').classList.toggle('is-active', calcState.mode === 'divider');
+          document.getElementById('calcIpc').classList.toggle('is-active', calcState.mode === 'ipc');
+          document.getElementById('calcSmd').classList.toggle('is-active', calcState.mode === 'smd');
+          syncCalcUI();
+        });
+      });
+
+      document.querySelectorAll('.seg-item[data-series]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          calcState.series = btn.getAttribute('data-series');
+          calcState.selectedPairIdx = 0;
+          haptics.tick(false);
+          document.querySelectorAll('.seg-item[data-series]').forEach(function (x) {
+            x.classList.toggle('is-active', x.getAttribute('data-series') === calcState.series);
+          });
+          syncCalcUI();
+        });
+      });
+
+      document.getElementById('rngVin').addEventListener('input', function (e) {
+        calcState.vin = parseFloat(e.target.value);
+        if (calcState.vout >= calcState.vin - 0.1) {
+          calcState.vout = Math.max(0.5, Number((calcState.vin - 0.2).toFixed(2)));
+          document.getElementById('rngVout').value = calcState.vout;
+        }
+        calcState.selectedPairIdx = 0; haptics.tick(false); syncCalcUI();
+      });
+      document.getElementById('rngVout').addEventListener('input', function (e) {
+        calcState.vout = Math.min(calcState.vin - 0.1, parseFloat(e.target.value));
+        calcState.selectedPairIdx = 0; haptics.tick(false); syncCalcUI();
+      });
+      document.querySelectorAll('.preset-key[data-vin]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          calcState.vin = parseFloat(b.getAttribute('data-vin'));
+          document.getElementById('rngVin').value = calcState.vin;
+          if (calcState.vout >= calcState.vin) {
+            calcState.vout = Number((calcState.vin * 0.5).toFixed(2));
+            document.getElementById('rngVout').value = calcState.vout;
+          }
+          document.querySelectorAll('.preset-key[data-vin]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          haptics.tick(false); syncCalcUI();
+        });
+      });
+      document.querySelectorAll('.preset-key[data-vout]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const t = parseFloat(b.getAttribute('data-vout'));
+          if (t >= calcState.vin) {
+            calcState.vin = Number((t + 1.7).toFixed(1));
+            document.getElementById('rngVin').value = calcState.vin;
+          }
+          calcState.vout = t;
+          document.getElementById('rngVout').value = t;
+          document.querySelectorAll('.preset-key[data-vout]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          haptics.tick(false); syncCalcUI();
+        });
+      });
+
+      // IPC Controls
+      document.querySelectorAll('.seg-item[data-oz]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          calcState.oz = parseFloat(b.getAttribute('data-oz'));
+          document.querySelectorAll('.seg-item[data-oz]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          haptics.tick(false); syncCalcUI();
+        });
+      });
+      document.querySelectorAll('.seg-item[data-layer]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          calcState.layer = b.getAttribute('data-layer');
+          document.querySelectorAll('.seg-item[data-layer]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          haptics.tick(false); syncCalcUI();
+        });
+      });
+      document.getElementById('rngAmp').addEventListener('input', function (e) {
+        calcState.amps = parseFloat(e.target.value); haptics.tick(false); syncCalcUI();
+      });
+      document.getElementById('rngTemp').addEventListener('input', function (e) {
+        calcState.dT = parseInt(e.target.value, 10); haptics.tick(false); syncCalcUI();
+      });
+
+      // SMD Controls & Braun Matrix Keypad
+      const smdInput = document.getElementById('smdCodeInput');
+      smdInput.addEventListener('input', function () {
+        calcState.smd = smdInput.value.toUpperCase();
+        syncCalcUI();
+      });
+      document.getElementById('smdClrBtn').addEventListener('click', function () {
+        calcState.smd = ''; smdInput.value = ''; haptics.tick(false); syncCalcUI();
+      });
+      document.querySelectorAll('.preset-key[data-smd]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          calcState.smd = b.getAttribute('data-smd');
+          smdInput.value = calcState.smd;
+          document.querySelectorAll('.preset-key[data-smd]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          haptics.tick(true); syncCalcUI();
+        });
+      });
+      document.querySelectorAll('#smdKeypad .et-key').forEach(function (k) {
+        k.addEventListener('click', function () {
+          const ch = k.getAttribute('data-k');
+          if (ch === 'BK') calcState.smd = calcState.smd.slice(0, -1);
+          else if (calcState.smd.length < 4) calcState.smd += ch;
+          smdInput.value = calcState.smd;
+          haptics.tick(false); syncCalcUI();
+        });
+      });
+
+      /* =====================================================================
+         4. TAB 3: [DIFF] PCBA VISUAL CURTAIN / OVERLAY / LOCAL PIXEL DIFF
+         ===================================================================== */
+      const diffCanvas = document.getElementById('diffCanvas');
+      const diffCtx = diffCanvas.getContext('2d');
+      const diffState = {
+        mode: 'curtain', // 'curtain' | 'overlay' | 'pixel'
+        slider: 50,
+        imgA: null,
+        imgB: null,
+        showHints: false
+      };
+
+      const offA = document.createElement('canvas');
+      const offB = document.createElement('canvas');
+
+      function renderBoardToOffscreen(canvas, img, variant, w, h) {
+        canvas.width = w; canvas.height = h;
+        const c = canvas.getContext('2d');
+        if (img) {
+          c.fillStyle = '#070809'; c.fillRect(0, 0, w, h);
+          const sc = Math.min(w / img.width, h / img.height);
+          const iw = img.width * sc, ih = img.height * sc;
+          c.drawImage(img, (w - iw) * 0.5, (h - ih) * 0.5, iw, ih);
+        } else {
+          drawProceduralPCB(c, w, h, variant);
+        }
+      }
+
+      function drawDiff() {
+        const r = diffCanvas.getBoundingClientRect();
+        if (r.width < 20 || r.height < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.round(r.width * dpr);
+        const ph = Math.round(r.height * dpr);
+        if (diffCanvas.width !== pw || diffCanvas.height !== ph) {
+          diffCanvas.width = pw; diffCanvas.height = ph;
+        }
+        renderBoardToOffscreen(offA, diffState.imgA, 'revA', pw, ph);
+        renderBoardToOffscreen(offB, diffState.imgB, 'revB', pw, ph);
+
+        diffCtx.setTransform(1, 0, 0, 1, 0, 0);
+        diffCtx.clearRect(0, 0, pw, ph);
+
+        if (diffState.mode === 'curtain') {
+          const splitX = Math.round((diffState.slider / 100) * pw);
+          diffCtx.drawImage(offB, 0, 0);
+          diffCtx.save();
+          diffCtx.beginPath();
+          diffCtx.rect(0, 0, splitX, ph);
+          diffCtx.clip();
+          diffCtx.drawImage(offA, 0, 0);
+          diffCtx.restore();
+
+          // Signal-Orange Vertical Curtain Line + Tactile Handle
+          diffCtx.strokeStyle = '#FF5722';
+          diffCtx.lineWidth = 2.5 * dpr;
+          diffCtx.beginPath();
+          diffCtx.moveTo(splitX, 0);
+          diffCtx.lineTo(splitX, ph);
+          diffCtx.stroke();
+
+          diffCtx.fillStyle = '#FF5722';
+          diffCtx.fillRect(splitX - 11 * dpr, ph * 0.5 - 16 * dpr, 22 * dpr, 32 * dpr);
+          diffCtx.fillStyle = '#000000';
+          diffCtx.font = '900 ' + Math.round(11 * dpr) + 'px ui-monospace, monospace';
+          diffCtx.textAlign = 'center';
+          diffCtx.textBaseline = 'middle';
+          diffCtx.fillText('↔', splitX, ph * 0.5);
+        } else if (diffState.mode === 'overlay') {
+          diffCtx.drawImage(offA, 0, 0);
+          diffCtx.save();
+          diffCtx.globalAlpha = diffState.slider / 100;
+          diffCtx.drawImage(offB, 0, 0);
+          diffCtx.restore();
+        } else {
+          // Real 100% On-Device Pixel Diff |A - B| highlighted in Signal Orange!
+          const dA = offA.getContext('2d').getImageData(0, 0, pw, ph);
+          const dB = offB.getContext('2d').getImageData(0, 0, pw, ph);
+          const out = diffCtx.createImageData(pw, ph);
+          const thresh = Math.max(12, 85 - diffState.slider * 0.7);
+          const a = dA.data, b = dB.data, o = out.data;
+          for (let i = 0; i < a.length; i += 4) {
+            const diff = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+            if (diff > thresh) {
+              o[i] = 255; o[i + 1] = 87; o[i + 2] = 34; o[i + 3] = 255; // #FF5722
+            } else {
+              o[i] = b[i] * 0.28; o[i + 1] = b[i + 1] * 0.28; o[i + 2] = b[i + 2] * 0.28; o[i + 3] = 255;
+            }
+          }
+          diffCtx.putImageData(out, 0, 0);
+        }
+
+        // Optional Demo Defect Callout Boxes
+        if (diffState.showHints && !diffState.imgA && !diffState.imgB) {
+          diffCtx.strokeStyle = '#FF5722';
+          diffCtx.lineWidth = 2 * dpr;
+          [[0.75, 0.44, 22], [0.50, 0.50, 38], [0.31, 0.58, 22]].forEach(function (box) {
+            const s = box[2] * dpr;
+            diffCtx.strokeRect(box[0] * pw - s * 0.5, box[1] * ph - s * 0.5, s, s);
+          });
+        }
+      }
+
+      // Direct Finger Drag on Diff Canvas
+      let dragDiff = false;
+      function updateDiffFromPointer(e) {
+        const r = diffCanvas.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(100, Math.round(((e.clientX - r.left) / r.width) * 100)));
+        diffState.slider = pct;
+        document.getElementById('rngDiff').value = pct;
+        document.getElementById('diffSliderVal').textContent = pct + '%';
+        drawDiff();
+      }
+      diffCanvas.addEventListener('pointerdown', function (e) {
+        dragDiff = true;
+        diffCanvas.setPointerCapture && diffCanvas.setPointerCapture(e.pointerId);
+        updateDiffFromPointer(e);
+      });
+      diffCanvas.addEventListener('pointermove', function (e) { if (dragDiff) updateDiffFromPointer(e); });
+      diffCanvas.addEventListener('pointerup', function () { dragDiff = false; });
+      diffCanvas.addEventListener('pointercancel', function () { dragDiff = false; });
+
+      document.getElementById('rngDiff').addEventListener('input', function (e) {
+        diffState.slider = parseInt(e.target.value, 10);
+        document.getElementById('diffSliderVal').textContent = diffState.slider + '%';
+        haptics.tick(false);
+        drawDiff();
+      });
+
+      document.querySelectorAll('.seg-item[data-diff]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          diffState.mode = b.getAttribute('data-diff');
+          document.querySelectorAll('.seg-item[data-diff]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          document.getElementById('diffSliderLbl').textContent =
+            diffState.mode === 'curtain' ? '捲簾位置（左右拖曳）' :
+            diffState.mode === 'overlay' ? '新版疊圖透明度' : '像素差異靈敏度';
+          haptics.tick(false); drawDiff();
+        });
+      });
+
+      document.getElementById('diffHintsBtn').addEventListener('click', function () {
+        diffState.showHints = !diffState.showHints;
+        this.classList.toggle('is-on', diffState.showHints);
+        haptics.tick(false); drawDiff();
+      });
+
+      function loadDiffImg(inputEl, side) {
+        inputEl.addEventListener('change', function (e) {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const img = new Image();
+          img.onload = function () {
+            if (side === 'A') diffState.imgA = img; else diffState.imgB = img;
+            document.getElementById('diffDemoBtn').classList.remove('is-active');
+            document.getElementById('diffInspectTitle').textContent = '自訂實拍 PCBA 本機比對中';
+            drawDiff(); showToast('已載入 ' + (side === 'A' ? '舊版 A' : '新版 B') + ' 照片');
+          };
+          img.src = URL.createObjectURL(f);
+        });
+      }
+      loadDiffImg(document.getElementById('diffFileA'), 'A');
+      loadDiffImg(document.getElementById('diffFileB'), 'B');
+      document.getElementById('diffDemoBtn').addEventListener('click', function () {
+        diffState.imgA = null; diffState.imgB = null;
+        this.classList.add('is-active');
+        document.getElementById('diffInspectTitle').textContent = '示範板異常檢核（拖曳捲簾找 3 處差異）';
+        haptics.tick(false); drawDiff();
+      });
+
+      /* =====================================================================
+         5. TAB 4: [CHK] ONYX CHAPTERS BRING-UP CHECKLIST + LAB TIMER
+         ===================================================================== */
+      const CHK_STORAGE = 'bench01-bringup-chk-v1';
+      const DEFAULT_CHAPTERS = [
+        {
+          code: '01. 短路量測',
+          items: [
+            { id: 'c1', text: '3.3V / 5V 主軌對地阻抗 (>1kΩ)', val: '4.2kΩ', done: true },
+            { id: 'c2', text: 'Core 1.8V / 1.2V 對地無短路',     val: '820Ω',  done: true },
+            { id: 'c3', text: '電源供應器限流設定 (150mA)',     val: '150mA', done: true }
+          ]
+        },
+        {
+          code: '02. 主電源軌',
+          items: [
+            { id: 'c4', text: 'Buck 5V_SYS 輸出精度 (±2%)',     val: '5.01V', done: true },
+            { id: 'c5', text: 'LDO 3.3V_SB 電壓與上電時序',      val: '3.31V', done: false },
+            { id: 'c6', text: '滿載漣波量測 (< 30mVpp)',        val: '',      done: false }
+          ]
+        },
+        {
+          code: '03. Clock',
+          items: [
+            { id: 'c7', text: '24MHz 主晶振起振波形正常',        val: '',      done: false },
+            { id: 'c8', text: '32.768kHz RTC 頻偏 (< 20ppm)',   val: '',      done: false },
+            { id: 'c9', text: 'SPI / I2C 上拉電阻與邊緣斜率',   val: '',      done: false }
+          ]
+        },
+        {
+          code: '04. Reset 訊號',
+          items: [
+            { id: 'c10', text: 'nRST 低電位延遲釋放 (>10ms)',   val: '',      done: false },
+            { id: 'c11', text: 'BOOT0 準位確認與 SWD 握手',      val: '',      done: false },
+            { id: 'c12', text: '熱像儀巡檢無異常發燙元件',       val: '',      done: false }
+          ]
+        }
+      ];
+
+      function loadChapters() {
+        try {
+          const raw = localStorage.getItem(CHK_STORAGE);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p) && p.length === 4) return p;
+          }
+        } catch (_) {}
+        return JSON.parse(JSON.stringify(DEFAULT_CHAPTERS));
+      }
+
+      let chapters = loadChapters();
+      function saveChapters() {
+        try { localStorage.setItem(CHK_STORAGE, JSON.stringify(chapters)); } catch (_) {}
+      }
+
+      function renderChecklist() {
+        let total = 0, doneCount = 0, firstIncompleteFound = false;
+        chapters.forEach(function (ch) {
+          ch.items.forEach(function (it) { total++; if (it.done) doneCount++; });
+        });
+
+        document.getElementById('chkSummaryTitle').textContent =
+          '已完成 ' + doneCount + ' / ' + total + ' 項' + (doneCount === total ? ' · ALL PASS!' : '（依序點亮薄荷綠 PASS）');
+        document.getElementById('chkProgFill').style.width = Math.round((doneCount / total) * 100) + '%';
+
+        const host = document.getElementById('onyxTimeline');
+        host.innerHTML = chapters.map(function (ch, ci) {
+          const chDone = ch.items.every(function (x) { return x.done; });
+          let isActiveStep = false;
+          if (!chDone && !firstIncompleteFound) {
+            isActiveStep = true;
+            firstIncompleteFound = true;
+          }
+          const chPassCount = ch.items.filter(function (x) { return x.done; }).length;
+          return (
+            '<div class="chapter-block ' + (chDone ? 'is-done' : (isActiveStep ? 'is-active-step' : '')) + '">' +
+              '<span class="chapter-notch" aria-hidden="true"></span>' +
+              '<div class="chapter-head">' +
+                '<span class="chapter-code">' + ch.code + '</span>' +
+                '<span class="status-chip ' + (chDone ? 'status-chip--mint' : (isActiveStep ? 'status-chip--orange' : '')) + '">' +
+                  (chDone ? 'PASS' : (chPassCount + '/' + ch.items.length)) +
+                '</span>' +
+              '</div>' +
+              '<div class="chk-items">' +
+                ch.items.map(function (it, ii) {
+                  return (
+                    '<div class="chk-row ' + (it.done ? 'is-checked' : '') + '">' +
+                      '<button type="button" class="chk-box" data-ci="' + ci + '" data-ii="' + ii + '" aria-label="切換完成">' + (it.done ? '✓' : '') + '</button>' +
+                      '<span class="chk-text" data-ci="' + ci + '" data-ii="' + ii + '">' + it.text + '</span>' +
+                      '<input type="text" class="chk-val-in" data-val-ci="' + ci + '" data-val-ii="' + ii + '" value="' + it.val.replace(/"/g, '&quot;') + '" placeholder="實測值" />' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        host.querySelectorAll('.chk-box, .chk-text').forEach(function (el) {
+          el.addEventListener('click', function () {
+            const ci = parseInt(el.getAttribute('data-ci'), 10);
+            const ii = parseInt(el.getAttribute('data-ii'), 10);
+            chapters[ci].items[ii].done = !chapters[ci].items[ii].done;
+            haptics.tick(true);
+            saveChapters();
+            renderChecklist();
+          });
+        });
+        host.querySelectorAll('.chk-val-in').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            const ci = parseInt(inp.getAttribute('data-val-ci'), 10);
+            const ii = parseInt(inp.getAttribute('data-val-ii'), 10);
+            chapters[ci].items[ii].val = inp.value;
+            saveChapters();
+          });
+        });
+      }
+
+      document.getElementById('chkResetBtn').addEventListener('click', function () {
+        chapters.forEach(function (ch) { ch.items.forEach(function (it) { it.done = false; it.val = ''; }); });
+        saveChapters(); haptics.tick(false); renderChecklist(); showToast('已重置 Bring-up 檢查表');
+      });
+
+      // Lab Safety Reminder Timer
+      let timerSec = 1800, timerInt = null;
+      function updateTimerDisp() {
+        const mm = String(Math.floor(timerSec / 60)).padStart(2, '0');
+        const ss = String(timerSec % 60).padStart(2, '0');
+        document.getElementById('labTimerClock').textContent = mm + ':' + ss;
+      }
+      document.querySelectorAll('[data-tmin]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          clearInterval(timerInt); timerInt = null;
+          timerSec = parseInt(b.getAttribute('data-tmin'), 10) * 60;
+          document.getElementById('timerStartBtn').textContent = 'START';
+          document.getElementById('timerStateChip').textContent = 'STANDBY';
+          document.getElementById('timerStateChip').className = 'status-chip';
+          haptics.tick(false); updateTimerDisp();
+        });
+      });
+      document.getElementById('timerStartBtn').addEventListener('click', function () {
+        if (timerInt) {
+          clearInterval(timerInt); timerInt = null;
+          this.textContent = 'START';
+          document.getElementById('timerStateChip').textContent = 'PAUSED';
+          document.getElementById('timerStateChip').className = 'status-chip';
+          haptics.tick(false);
+          return;
+        }
+        this.textContent = 'PAUSE';
+        document.getElementById('timerStateChip').textContent = 'ARMED';
+        document.getElementById('timerStateChip').className = 'status-chip status-chip--mint';
+        haptics.tick(true);
+        timerInt = setInterval(function () {
+          if (timerSec > 0) { timerSec--; updateTimerDisp(); }
+          else {
+            clearInterval(timerInt); timerInt = null;
+            haptics.tick(true);
+            showToast('⏰ 請檢查烙鐵電源並起身喝水！');
+            document.getElementById('timerStartBtn').textContent = 'START';
+            document.getElementById('timerStateChip').textContent = 'ALERT';
+            document.getElementById('timerStateChip').className = 'status-chip status-chip--orange';
+          }
+        }, 1000);
+      });
+
+      /* =====================================================================
+         6. [EXPORT] 1200×1500 ENGINEERING REPORT PNG GENERATOR (DARK / LIGHT)
+         ===================================================================== */
+      let reportDataUrl = '';
+      let reportBlob = null;
+
+      function buildEngineeringReportPNG() {
+        const isDark = snapState.exportTheme === 'dark';
+        const c = document.createElement('canvas');
+        c.width = 1200; c.height = 1500;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = isDark ? '#000000' : '#F8F8F7';
+        ctx.fillRect(0, 0, 1200, 1500);
+
+        // Top Signal-Orange Instrument Strip
+        ctx.fillStyle = '#FF5722';
+        ctx.fillRect(0, 0, 1200, 14);
+
+        const fg = isDark ? '#F4F4F5' : '#141416';
+        const dim = isDark ? '#8E8E96' : '#5E5E66';
+        const border = isDark ? '#2E2E31' : '#D4D4D8';
+        const cardBg = isDark ? '#17171A' : '#FFFFFF';
+
+        // Header
+        ctx.fillStyle = '#FF5722';
+        ctx.font = '900 34px "PingFang TC", "SF Mono", monospace';
+        ctx.fillText('寶哥虎爛 · BENCH.01 LAB REPORT', 60, 88);
+
+        const d = new Date();
+        const ts = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' +
+                   String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        ctx.fillStyle = dim;
+        ctx.font = '700 24px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(ts, 1140, 88);
+        ctx.textAlign = 'left';
+
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(60, 118); ctx.lineTo(1140, 118); ctx.stroke();
+
+        // Annotated PCB / Scope Frame (1080 × 740)
+        ctx.save();
+        ctx.translate(60, 148);
+        renderSnapToCtx(ctx, 1080, 740, true);
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, 1080, 740);
+        ctx.restore();
+
+        // Tabular Measurement Summary Card
+        ctx.fillStyle = cardBg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        ctx.fillRect(60, 922, 1080, 466);
+        ctx.strokeRect(60, 922, 1080, 466);
+
+        ctx.fillStyle = dim;
+        ctx.font = '700 22px ui-monospace, monospace';
+        ctx.fillText('TEST POINT MEASUREMENT LOG · 量測探棒對照表', 92, 972);
+
+        const rows = snapState.tags.slice(0, 6);
+        rows.forEach(function (t, i) {
+          const y = 1024 + i * 58;
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(92, y - 28); ctx.lineTo(1108, y - 28); ctx.stroke();
+
+          ctx.fillStyle = '#FF5722';
+          ctx.font = '800 26px ui-monospace, monospace';
+          ctx.fillText('[' + String(i + 1).padStart(2, '0') + '] ' + t.label, 92, y + 6);
+
+          ctx.fillStyle = fg;
+          ctx.font = '700 25px "SF Mono", "PingFang TC", monospace';
+          ctx.fillText(t.note || 'CHECKED', 440, y + 6);
+
+          ctx.fillStyle = '#00E676';
+          ctx.textAlign = 'right';
+          ctx.font = '800 22px ui-monospace, monospace';
+          ctx.fillText('PASS', 1108, y + 6);
+          ctx.textAlign = 'left';
+        });
+
+        ctx.fillStyle = dim;
+        ctx.font = '700 20px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('寶哥虎爛 · BENCH.01 — ON-DEVICE PCB BRING-UP INSTRUMENT', 600, 1446);
+
+        reportDataUrl = c.toDataURL('image/png');
+        document.getElementById('exportPreviewImg').src = reportDataUrl;
+        c.toBlob(function (b) { reportBlob = b; }, 'image/png');
+      }
+
+      document.getElementById('hdrExportBtn').addEventListener('click', function () {
+        haptics.tick(true);
+        buildEngineeringReportPNG();
+        document.getElementById('exportModal').classList.add('is-open');
+      });
+      document.getElementById('closeExportBtn').addEventListener('click', function () {
+        document.getElementById('exportModal').classList.remove('is-open');
+      });
+      document.getElementById('exportModal').addEventListener('click', function (e) {
+        if (e.target === this) this.classList.remove('is-open');
+      });
+      document.getElementById('expDarkBtn').addEventListener('click', function () {
+        snapState.exportTheme = 'dark';
+        this.classList.add('is-active');
+        document.getElementById('expLightBtn').classList.remove('is-active');
+        haptics.tick(false); buildEngineeringReportPNG();
+      });
+      document.getElementById('expLightBtn').addEventListener('click', function () {
+        snapState.exportTheme = 'light';
+        this.classList.add('is-active');
+        document.getElementById('expDarkBtn').classList.remove('is-active');
+        haptics.tick(false); buildEngineeringReportPNG();
+      });
+      document.getElementById('dlReportBtn').addEventListener('click', function () {
+        if (!reportDataUrl) return;
+        const a = document.createElement('a');
+        a.href = reportDataUrl;
+        a.download = 'bench01-lab-report-' + snapState.exportTheme + '.png';
+        a.click();
+        showToast('已下載工程報告 PNG');
+      });
+      document.getElementById('shareReportBtn').addEventListener('click', async function () {
+        try {
+          if (navigator.share && reportBlob) {
+            const file = new File([reportBlob], 'bench01-report.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: '寶哥虎爛 BENCH.01 工程報告' });
+              return;
+            }
+          }
+        } catch (_) {}
+        document.getElementById('dlReportBtn').click();
+      });
+
+      window.addEventListener('resize', function () {
+        if (activeView === 'viewSnap') drawSnap();
+        if (activeView === 'viewDiff') drawDiff();
+      });
+
+      // Init all modules
+      renderProbeList();
+      syncCalcUI();
+      renderChecklist();
+      updateTimerDisp();
+      requestAnimationFrame(drawSnap);
+    })();
+  </script>
+</body>
+</html>
