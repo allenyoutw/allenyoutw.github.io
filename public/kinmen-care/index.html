@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-warm="eyecare">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>寶哥虎爛｜金門福田・晨光家園 營運晨會交班與免打字語音快記 (iPad Demo)</title>
+  <meta name="description" content="寶哥虎爛社會福利 iPad 營運晨會交班與離線免打字語音快記系統 Demo：金門福田家園與晨光教養院聯合視角、晨光暖陽結合台灣智慧病房電子白板設計、紅圈醫療警示圖示、離線關鍵字結構化拆解與 UTF-8 BOM ISP 評鑑報表匯出。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="金門晨會交班" />
+  <meta name="theme-color" content="#0F3D4C" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FAF7F2'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23D97736'/%3E%3Ccircle cx='25' cy='29' r='3.5' fill='%23FFF'/%3E%3Ccircle cx='39' cy='29' r='3.5' fill='%23FFF'/%3E%3Ccircle cx='25' cy='29' r='1.8' fill='%231C1917'/%3E%3Ccircle cx='39' cy='29' r='1.8' fill='%231C1917'/%3E%3Cpath d='M24 39c3.5 3.5 12.5 3.5 16 0' stroke='%23FFF' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    /* =====================================================================
+       COLOR TOKENS: 晨光暖陽 × 台灣智慧病房床頭電子白板
+       100% Standalone CSS — Zero External CDN Dependencies
+       ===================================================================== */
+    :root {
+      --bg-oat: #FAF7F2;
+      --bg-oat-soft: #F3EDE3;
+      --surface: #FFFFFF;
+      --border: #E8DFD3;
+      --border-strong: #D6C9B8;
+      --ink: #27221E;
+      --ink-sub: #63584E;
+      --ink-faint: #928679;
+      --terracotta: #D97736;
+      --terracotta-deep: #B85D22;
+      --terracotta-soft: #FDF1E7;
+      --ward-navy: #0F3D4C;
+      --ward-navy-hi: #175367;
+      --kpi-blue: #0284C7;
+      --kpi-teal: #0D9488;
+      --kpi-green: #16A34A;
+      --kpi-amber: #D97706;
+      --alert-red: #DC2626;
+      --alert-red-bg: #FEF2F2;
+      --alert-yellow: #D97706;
+      --alert-yellow-bg: #FFFBEB;
+      --alert-green: #15803D;
+      --alert-green-bg: #F0FDF4;
+      --sans: "PingFang TC", "Noto Sans TC", "Hiragino Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "SF Mono", ui-monospace, "Menlo", monospace;
+    }
+
+    :root[data-warm="eyecare"] {
+      --bg-oat: #F2E7D3;
+      --bg-oat-soft: #E8D9BF;
+      --surface: #FDF8EE;
+      --border: #DFCFAF;
+      --border-strong: #C9B48F;
+      --alert-red-bg: #FCE9E5;
+      --alert-yellow-bg: #FBF1D4;
+      --alert-green-bg: #EBF5E5;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       WALL-MOUNTED WHITE IPAD WITH BLACK BUTTONS + TAIWANESE WALL LIGHT SWITCH
+       ===================================================================== */
+    body {
+      min-height: 100dvh;
+      background-color: #E3DBD0;
+      background-image:
+        radial-gradient(ellipse at 28% 12%, rgba(255, 252, 245, 0.72) 0%, transparent 56%),
+        linear-gradient(180deg, #ECE7DF 0%, #E3DBD0 63%, #CFC4B4 63.4%, #DFD6C8 64.6%, #D6CCBC 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px 24px 28px;
+      position: relative;
+      transition: background-color 280ms ease, filter 280ms ease;
+    }
+
+    /* Nighttime Dimmed Corridor Wall Lighting (Toggled by Wall Light Switch!) */
+    body.is-wall-dim {
+      background-color: #36332E;
+      background-image:
+        radial-gradient(ellipse at 44% 50%, rgba(252, 232, 198, 0.22) 0%, rgba(44, 41, 36, 0.0) 56%),
+        linear-gradient(180deg, #43403A 0%, #37342F 63%, #292622 63.4%, #322F2A 64.6%, #2A2723 100%);
+    }
+
+    .wall-scene {
+      width: 100%;
+      max-width: 1360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+      position: relative;
+    }
+
+    .ipad-stage {
+      width: min(1140px, calc(100vw - 168px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* Realistic Taiwanese Panasonic Cosmo-Art Style Wall Light Switch */
+    .wall-switch-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      margin-top: 46px;
+    }
+
+    .wall-switch-plate {
+      position: relative;
+      width: 74px;
+      height: 122px;
+      padding: 12px 10px;
+      border-radius: 7px;
+      background: linear-gradient(150deg, #FAF8F4 0%, #EEEDE8 62%, #E2E0D9 100%);
+      border: 1px solid #CFCDC4;
+      box-shadow:
+        6px 12px 22px rgba(52, 42, 30, 0.24),
+        2px 4px 7px rgba(52, 42, 30, 0.16),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95),
+        inset -1px -1px 2px rgba(165, 160, 148, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: box-shadow 260ms ease, background 260ms ease;
+    }
+
+    body.is-wall-dim .wall-switch-plate {
+      background: linear-gradient(150deg, #74716A 0%, #5F5C56 62%, #524F49 100%);
+      border-color: #46433E;
+      box-shadow:
+        8px 16px 28px rgba(0, 0, 0, 0.52),
+        inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    }
+
+    /* Recessed Inner Switch Frame */
+    .wall-switch-well {
+      flex: 1;
+      border-radius: 3px;
+      background: #CFCBC2;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    body.is-wall-dim .wall-switch-well { background: #373530; }
+
+    /* Wide Rocker Switch Paddle */
+    .wall-rocker {
+      position: relative;
+      flex: 1;
+      border: 0;
+      border-radius: 2px;
+      padding: 0;
+      cursor: pointer;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F3F1EB 70%, #E4E1D8 100%);
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -3px 4px rgba(145, 140, 128, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 7px;
+      transition: transform 90ms ease, box-shadow 140ms ease, background 240ms ease;
+    }
+    .wall-rocker:active { transform: scale(0.98); }
+
+    body.is-wall-dim .wall-rocker {
+      background: linear-gradient(180deg, #56534D 0%, #6A6760 45%, #7B7870 100%);
+      box-shadow:
+        inset 0 3px 4px rgba(0, 0, 0, 0.35),
+        inset 0 -2px 2px rgba(255, 255, 255, 0.12);
+    }
+
+    /* Glowing Night-Light Pilot Slit (Classic Taiwan Switch Detail!) */
+    .switch-pilot {
+      width: 3px;
+      height: 11px;
+      border-radius: 999px;
+      background: #22C55E;
+      box-shadow: 0 0 5px rgba(34, 197, 94, 0.55);
+      transition: background 200ms ease, box-shadow 200ms ease;
+    }
+    body.is-wall-dim .switch-pilot {
+      background: #FF6B1A;
+      box-shadow: 0 0 9px rgba(255, 107, 26, 0.95), 0 0 3px #FFF0D6;
+    }
+
+    .wall-switch-caption {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #6B6155;
+      background: rgba(255, 252, 246, 0.72);
+      border: 1px solid rgba(180, 168, 150, 0.55);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      user-select: none;
+    }
+    body.is-wall-dim .wall-switch-caption {
+      color: #E7DFD3;
+      background: rgba(24, 22, 19, 0.65);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Subtle Wall-Mount Backing Plate Shadow & Brushed Wall Clips */
+    .wall-mount-rail {
+      position: absolute;
+      inset: 14px -10px 14px -10px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .wall-clip {
+      position: absolute;
+      width: 18px;
+      height: 58px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #3A3D45 0%, #1C1D22 50%, #2D3038 100%);
+      box-shadow: 0 6px 14px rgba(42, 34, 24, 0.34);
+    }
+    .wall-clip::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #6B707D;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    .wall-clip--tl { left: 2px; top: 82px; }
+    .wall-clip--bl { left: 2px; bottom: 82px; }
+    .wall-clip--tr { right: 2px; top: 82px; }
+    .wall-clip--br { right: 2px; bottom: 82px; }
+
+    /* Outer Silver-White Anodized Aluminum Chassis */
+    .ipad-chassis {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      aspect-ratio: 1220 / 810;
+      max-height: calc(100dvh - 54px);
+      min-height: 690px;
+      background: linear-gradient(145deg, #FFFFFF 0%, #E7E8EC 35%, #D3D5DC 72%, #F5F6F8 100%);
+      border-radius: 36px;
+      padding: 6px;
+      box-shadow:
+        0 26px 54px rgba(58, 46, 32, 0.30),
+        0 10px 22px rgba(58, 46, 32, 0.22),
+        0 2px 6px rgba(58, 46, 32, 0.18),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(120, 124, 134, 0.45);
+      display: flex;
+    }
+
+    /* Contrasting Matte BLACK Physical Side Hardware Buttons */
+    .ipad-btn-vol1,
+    .ipad-btn-vol2,
+    .ipad-btn-pwr {
+      position: absolute;
+      background: linear-gradient(180deg, #2D2F36 0%, #121317 65%, #23252B 100%);
+      border-radius: 3px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .ipad-btn-vol1 { top: -4px; left: 102px; width: 42px; height: 4.5px; }
+    .ipad-btn-vol2 { top: -4px; left: 154px; width: 42px; height: 4.5px; }
+    .ipad-btn-pwr  { left: -4px; top: 84px; width: 4.5px; height: 48px; }
+
+    /* Crisp Ceramic WHITE Front Glass Bezel */
+    .ipad-bezel {
+      position: relative;
+      flex: 1;
+      background: linear-gradient(160deg, #FFFFFF 0%, #F8F7F4 55%, #F2F1EC 100%);
+      border-radius: 30px;
+      padding: 20px 58px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        inset 0 0 0 1.5px rgba(210, 208, 200, 0.85),
+        inset 0 2px 6px rgba(255, 255, 255, 0.9);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Left-Center Black FaceTime Camera & Ambient Sensor on White Bezel */
+    .ipad-camera-pill {
+      position: absolute;
+      left: 17px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      pointer-events: none;
+    }
+    .ipad-cam-lens {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #375E97 0%, #111926 55%, #07080B 100%);
+      box-shadow: 0 0 0 1.5px #22242A, inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .ipad-cam-sensor {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #1C1D22;
+    }
+
+    /* Right-Center Contrasting Matte BLACK Physical iPad Home Button */
+    .ipad-black-home-btn {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 2.5px solid #2A2C33;
+      background: radial-gradient(circle at 32% 30%, #343740 0%, #17181C 58%, #0C0D10 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.72),
+        0 1px 2px rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 90ms ease;
+    }
+    .ipad-black-home-btn:active { transform: translateY(-50%) scale(0.94); }
+    .ipad-black-home-btn::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1.4px solid rgba(255, 255, 255, 0.34);
+    }
+
+    /* Inner iPadOS Display Screen */
+    .ipad-screen {
+      flex: 1;
+      background: var(--bg-oat);
+      border-radius: 12px;
+      border: 1.5px solid #D5D2CA;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      transition: background-color 220ms ease;
+    }
+
+    /* Frameless Mode (when opened on a physical iPad or toggled full-bleed) */
+    body.is-frameless {
+      padding: 0;
+      background: var(--bg-oat);
+      background-image: none;
+    }
+    body.is-frameless .wall-scene { max-width: none; gap: 0; }
+    body.is-frameless .ipad-stage { width: 100%; max-width: none; height: 100dvh; }
+    body.is-frameless .wall-switch-wrap { display: none; }
+    body.is-frameless .ipad-chassis {
+      max-height: none;
+      min-height: 100dvh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+    body.is-frameless .ipad-bezel {
+      border-radius: 0;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    body.is-frameless .ipad-screen { border-radius: 0; border: 0; }
+    body.is-frameless .ipad-camera-pill,
+    body.is-frameless .ipad-btn-vol1,
+    body.is-frameless .ipad-btn-vol2,
+    body.is-frameless .ipad-btn-pwr,
+    body.is-frameless .ipad-black-home-btn,
+    body.is-frameless .wall-mount-rail { display: none; }
+
+    /* Responsive fallback on narrow screens so nothing ever clips */
+    @media (max-width: 1080px) {
+      .wall-switch-wrap { display: none; }
+      .ipad-stage { width: 100%; max-width: 1200px; }
+    }
+    @media (max-width: 980px) {
+      body { padding: 10px; }
+      .wall-mount-rail { display: none; }
+      .ipad-chassis { aspect-ratio: auto; max-height: none; min-height: 92dvh; border-radius: 26px; }
+      .ipad-bezel { border-radius: 22px; padding: 14px 46px 14px 16px; }
+      .ipad-camera-pill { display: none; }
+      .split-body { grid-template-columns: 1fr !important; overflow-y: auto !important; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr) !important; }
+      .ward-header { flex-wrap: wrap; }
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       4.1 TOP HOSPITAL-STYLE STATUS HEADER BAR
+       ===================================================================== */
+    .ward-header {
+      position: relative;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Subtle Minnan Swallowtail Roof Watermark (Opacity 0.09) */
+    .swallowtail-watermark {
+      position: absolute;
+      right: 110px;
+      bottom: -2px;
+      width: 260px;
+      height: 54px;
+      opacity: 0.085;
+      pointer-events: none;
+    }
+
+    .hdr-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      z-index: 1;
+    }
+
+    .wind-lion-wrap {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+    }
+
+    .hdr-title-block {
+      min-width: 0;
+    }
+
+    .boss-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .boss-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--terracotta);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .offline-shield {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--alert-green-bg);
+      border: 1px solid #BBF7D0;
+      color: var(--alert-green);
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .hdr-main-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    /* Center Campus Switcher Capsules (Large Touch Targets) */
+    .campus-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--bg-oat-soft);
+      border: 1.5px solid var(--border);
+      z-index: 1;
+      flex-shrink: 0;
+    }
+
+    .campus-btn {
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--ink-sub);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .campus-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .campus-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--terracotta);
+      box-shadow: 0 2px 8px rgba(217, 119, 54, 0.16);
+    }
+
+    /* Right Clock, Weather & Warm Mode Controls */
+    .hdr-status-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 1;
+      flex-shrink: 0;
+    }
+
+    .clock-box {
+      text-align: right;
+      line-height: 1.1;
+    }
+    .clock-time {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ward-navy);
+      letter-spacing: 0.02em;
+    }
+    .clock-date {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .kinmen-temp-pill {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: var(--bg-oat);
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .hdr-icon-btn {
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-oat);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .hdr-icon-btn.is-on {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta);
+      color: var(--terracotta-deep);
+    }
+
+    /* =====================================================================
+       4.2 FOUR-COLOR WARD KPI STRIP
+       ===================================================================== */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 10px 14px 8px;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      position: relative;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-top: 5px solid var(--kpi-blue);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 76px;
+      transition: transform 110ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+    .kpi-card--blue  { border-top-color: var(--kpi-blue); }
+    .kpi-card--teal  { border-top-color: var(--kpi-teal); cursor: pointer; }
+    .kpi-card--green { border-top-color: var(--kpi-green); }
+    .kpi-card--amber { border-top-color: var(--kpi-amber); cursor: pointer; }
+
+    .kpi-card--teal:active,
+    .kpi-card--amber:active { transform: scale(0.985); }
+
+    /* Interactive Staffing Shortage Alert State */
+    .kpi-card--teal.is-shortage {
+      background: var(--alert-red);
+      border-color: #991B1B;
+      border-top-color: #FEF08A;
+      color: #FFFFFF;
+    }
+    .kpi-card--teal.is-shortage .kpi-kicker,
+    .kpi-card--teal.is-shortage .kpi-sub,
+    .kpi-card--teal.is-shortage .kpi-val { color: #FFFFFF; }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kpi-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .kpi-tap-hint {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(13, 148, 136, 0.12);
+      color: var(--kpi-teal);
+    }
+    .kpi-card--teal.is-shortage .kpi-tap-hint {
+      background: rgba(255, 255, 255, 0.24);
+      color: #FFFFFF;
+    }
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =====================================================================
+       4.3 & 4.4 LANDSCAPE SPLIT BODY (LEFT 58% CEO COCKPIT | RIGHT 42% VOICE)
+       ===================================================================== */
+    .split-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 58fr 42fr;
+      gap: 12px;
+      padding: 4px 14px 10px;
+      overflow: hidden;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .pane-head {
+      padding: 10px 14px;
+      border-bottom: 1.5px solid var(--border);
+      background: var(--bg-oat);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pane-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pane-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    /* Staffing Shortage Banner inside Left Cockpit */
+    .shortage-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--alert-red);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .shortage-banner.is-show { display: flex; }
+
+    /* Executive Handover Cards */
+    .handover-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 11px 12px 11px 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .handover-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 8px;
+      background: var(--alert-green);
+    }
+    .handover-card.sev-red { background: var(--alert-red-bg); border-color: #FECACA; }
+    .handover-card.sev-red::before { background: var(--alert-red); }
+    .handover-card.sev-yellow { background: var(--alert-yellow-bg); border-color: #FDE68A; }
+    .handover-card.sev-yellow::before { background: var(--alert-yellow); }
+    .handover-card.sev-green { background: var(--alert-green-bg); border-color: #BBF7D0; }
+    .handover-card.is-resolved {
+      opacity: 0.62;
+      background: var(--bg-oat);
+      border-color: var(--border);
+    }
+
+    @keyframes cardPopIn {
+      0% { transform: translateY(-10px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .handover-card.is-fresh { animation: cardPopIn 320ms ease-out; }
+
+    .hc-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .hc-campus-tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--ward-navy);
+      color: #FFFFFF;
+    }
+    .hc-campus-tag.is-chenguang { background: #B45309; }
+
+    .hc-resident {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .hc-time {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .hc-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hc-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    .hc-pill {
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .hc-pill--skill  { background: #DCFCE7; color: #166534; }
+    .hc-pill--behav  { background: #FEF3C7; color: #92400E; }
+    .hc-pill--action { background: #E0F2FE; color: #075985; }
+
+    /* Right Side of Handover Card: Red-Ring Medical Icon + Giant Resolve Button */
+    .hc-aside {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 96px;
+    }
+
+    /* Hospital Bedside Red-Ring Medical Alert Icon */
+    .red-ring-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .red-ring-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 3px solid var(--alert-red);
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1F2937;
+    }
+    .red-ring-circle.is-ok {
+      border-color: var(--alert-green);
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.14);
+      color: var(--alert-green);
+    }
+    .red-ring-circle svg { width: 22px; height: 22px; }
+    .red-ring-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--alert-red);
+      white-space: nowrap;
+    }
+    .red-ring-circle.is-ok + .red-ring-lbl { color: var(--alert-green); }
+
+    .resolve-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ward-navy);
+      background: var(--ward-navy);
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 100ms ease, background 140ms ease;
+    }
+    .resolve-btn:active { transform: scale(0.96); }
+    .resolve-btn.is-done {
+      background: #FFFFFF;
+      color: var(--alert-green);
+      border-color: var(--alert-green);
+    }
+
+    /* Routine Green Accordion */
+    .green-accordion-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px dashed #86EFAC;
+      background: var(--alert-green-bg);
+      color: var(--alert-green);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       RIGHT PANEL: HANDS-FREE VOICE LOGGER
+       ===================================================================== */
+    .voice-hero-btn {
+      width: 100%;
+      min-height: 62px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 0;
+      background: linear-gradient(180deg, #E38443 0%, var(--terracotta) 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(217, 119, 54, 0.28);
+      transition: transform 100ms ease;
+    }
+    .voice-hero-btn:active { transform: scale(0.985); }
+    .voice-hero-btn.is-recording {
+      background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.22);
+      animation: micPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.22); }
+      50% { box-shadow: 0 0 0 11px rgba(220, 38, 38, 0.08); }
+    }
+    .mic-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      flex-shrink: 0;
+    }
+    .mic-copy { text-align: left; }
+    .mic-title { font-size: 16px; font-weight: 900; line-height: 1.2; }
+    .mic-sub { font-size: 11px; opacity: 0.92; margin-top: 2px; }
+
+    /* 3 One-Tap Voice Demo Presets */
+    .demo-voice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .demo-voice-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-oat);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .demo-voice-btn:active { transform: scale(0.97); }
+    .demo-voice-btn.is-yellow { border-color: #FCD34D; background: var(--alert-yellow-bg); }
+    .demo-voice-btn.is-red    { border-color: #FCA5A5; background: var(--alert-red-bg); }
+    .demo-voice-btn.is-green  { border-color: #86EFAC; background: var(--alert-green-bg); }
+
+    .transcript-box {
+      width: 100%;
+      min-height: 44px;
+      resize: none;
+      padding: 6px 9px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-oat);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.38;
+      outline: none;
+    }
+    .transcript-box:focus { border-color: var(--terracotta); background: var(--surface); }
+
+    /* Parsed 3-Field Preview */
+    .parsed-card {
+      background: var(--bg-oat);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .parsed-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .parsed-field {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      align-items: center;
+      gap: 6px;
+    }
+    .parsed-in {
+      width: 100%;
+      height: 27px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+    }
+    .parsed-in:focus { border-color: var(--terracotta); }
+
+    .commit-btn {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--ward-navy);
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(15, 61, 76, 0.22);
+      transition: transform 100ms ease, background 140ms ease;
+    }
+    .commit-btn:active { transform: scale(0.985); background: var(--ward-navy-hi); }
+
+    /* =====================================================================
+       4.5 BOTTOM FIXED DEEP SEA NAVY WARD NAVIGATION BAR (#0F3D4C)
+       ===================================================================== */
+    .ward-bottom-bar {
+      background: var(--ward-navy);
+      color: #FFFFFF;
+      padding: 7px 14px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .juguang-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .juguang-brand svg { width: 28px; height: 28px; }
+    .juguang-text {
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #E2F1F5;
+    }
+    .juguang-sub {
+      font-size: 9.5px;
+      color: #93C5D4;
+      font-family: var(--mono);
+    }
+
+    .ward-nav-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      max-width: 820px;
+    }
+
+    .ward-nav-btn {
+      height: 44px;
+      padding: 0 10px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 120ms ease, transform 100ms ease;
+    }
+    .ward-nav-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .ward-nav-btn:active { transform: scale(0.97); }
+    .ward-nav-btn.is-accent {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+    }
+
+    /* =====================================================================
+       MODAL SHEET (Admin Deadlines & Staffing Control) & TOAST
+       ===================================================================== */
+    .sheet-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 31, 38, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .sheet-bg.is-open { display: flex; }
+
+    .sheet-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .deadline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-oat);
+      border: 1.5px solid var(--border);
+    }
+    .deadline-days {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 900;
+      background: var(--alert-yellow-bg);
+      color: var(--alert-yellow);
+      border: 1px solid #FDE68A;
+      white-space: nowrap;
+    }
+    .deadline-days.is-urgent {
+      background: var(--alert-red-bg);
+      color: var(--alert-red);
+      border-color: #FECACA;
+    }
+
+    .toast-pill {
+      position: absolute;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: var(--ward-navy);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast-pill.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wall-scene">
+  <div class="ipad-stage">
+    <!-- Wall-Mount Security Brackets Behind Tablet -->
+    <div class="wall-mount-rail" aria-hidden="true">
+      <span class="wall-clip wall-clip--tl"></span>
+      <span class="wall-clip wall-clip--bl"></span>
+      <span class="wall-clip wall-clip--tr"></span>
+      <span class="wall-clip wall-clip--br"></span>
+    </div>
+
+    <!-- WALL-MOUNTED WHITE IPAD WITH BLACK PHYSICAL BUTTONS -->
+    <div class="ipad-chassis">
+      <span class="ipad-btn-vol1" aria-hidden="true"></span>
+      <span class="ipad-btn-vol2" aria-hidden="true"></span>
+      <span class="ipad-btn-pwr" aria-hidden="true"></span>
+
+      <div class="ipad-bezel">
+        <div class="ipad-camera-pill" aria-hidden="true">
+          <span class="ipad-cam-sensor"></span>
+          <span class="ipad-cam-lens"></span>
+        </div>
+
+        <!-- INNER IPADOS APP SCREEN -->
+        <div class="ipad-screen" id="ipadScreen">
+
+          <!-- 4.1 TOP HOSPITAL-STYLE STATUS HEADER -->
+          <header class="ward-header">
+            <!-- Minnan Traditional Swallowtail Roof Ridge Watermark -->
+            <svg class="swallowtail-watermark" viewBox="0 0 260 54" fill="none" aria-hidden="true">
+              <path d="M8 46 Q 48 44 74 14 Q 100 32 130 32 Q 160 32 186 14 Q 212 44 252 46" stroke="#27221E" stroke-width="5" stroke-linecap="round"/>
+              <path d="M24 50 Q 62 48 82 26 Q 106 40 130 40 Q 154 40 178 26 Q 198 48 236 50" stroke="#27221E" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+
+            <!-- Left: Iconic Kinmen Outdoor Tourist Phone Booth Icon + 寶哥虎爛 + Dynamic Title -->
+            <div class="hdr-brand">
+              <!-- Custom Kinmen Iconic Outdoor Tourist Red Phone Booth SVG -->
+              <svg class="wind-lion-wrap" viewBox="0 0 64 64" fill="none" aria-label="金門戶外觀光電話亭徽章">
+                <!-- Warm Background Medallion -->
+                <rect x="2" y="2" width="60" height="60" rx="14" fill="#FBF2E3" stroke="#C83428" stroke-width="2.2"/>
+                <!-- Subtle Minnan Curved Red Roof Cap (Kinmen Landmark Phone Booth) -->
+                <path d="M13 20 Q 20 17 24 11 Q 32 14 40 11 Q 44 17 51 20 Z" fill="#C82822" stroke="#8C1814" stroke-width="1.6" stroke-linejoin="round"/>
+                <!-- Golden Top Finial -->
+                <circle cx="32" cy="10.5" r="2.2" fill="#EAB308" stroke="#8C1814" stroke-width="1.1"/>
+                <!-- Cream Signboard Header Bar -->
+                <rect x="17" y="19.5" width="30" height="5.5" rx="1.2" fill="#FFF8EB" stroke="#8C1814" stroke-width="1.3"/>
+                <path d="M25 22.2H39" stroke="#C82822" stroke-width="1.9" stroke-linecap="round"/>
+                <!-- Vermilion Booth Main Frame -->
+                <rect x="18" y="25" width="28" height="30" rx="1.5" fill="#DC2626" stroke="#8C1814" stroke-width="1.6"/>
+                <!-- Multi-pane Bright Glass Door Window -->
+                <rect x="22" y="28.5" width="20" height="20" rx="1" fill="#FFFDF8" stroke="#991B1B" stroke-width="1.2"/>
+                <!-- Subtle Window Mullion Grid -->
+                <path d="M22 35.5H42M22 42H42M32 28.5V48.5" stroke="#E5B9B4" stroke-width="1"/>
+                <!-- Classic Black Outdoor Telephone Handset Inside Booth -->
+                <path d="M27.5 33.2 C 25.6 35.8, 25.6 41.2, 27.5 43.8 L 30.2 42.6 C 29.2 40.7, 29.2 36.3, 30.2 34.4 Z" fill="#18191D"/>
+                <circle cx="29.4" cy="33.8" r="2.1" fill="#18191D"/>
+                <circle cx="29.4" cy="43.2" r="2.1" fill="#18191D"/>
+                <!-- Coiled Cord + Yellow Coin Phone Box -->
+                <rect x="33.2" y="34" width="6" height="8" rx="1" fill="#374151"/>
+                <rect x="34.5" y="35.5" width="3.4" height="2.4" rx="0.5" fill="#FBBF24"/>
+                <path d="M30.5 43.5 Q 33.5 45.5 35.5 42" stroke="#18191D" stroke-width="1.2" fill="none"/>
+                <!-- Stone Plinth Base -->
+                <rect x="14" y="54" width="36" height="4" rx="1.5" fill="#44403C"/>
+              </svg>
+
+              <div class="hdr-title-block">
+                <div class="boss-row">
+                  <span class="boss-pill">寶哥虎爛</span>
+                  <span class="offline-shield">🛡️ 離線本機加密儲存</span>
+                </div>
+                <h1 class="hdr-main-title" id="dynamicCampusTitle">金門福田・晨光聯合營運中心</h1>
+              </div>
+            </div>
+
+            <!-- Center: 3 Large Campus Switcher Pills -->
+            <div class="campus-switcher" role="group" aria-label="院區即時切換">
+              <button type="button" class="campus-btn is-active" data-campus="all">
+                <span>聯合總覽</span>
+              </button>
+              <button type="button" class="campus-btn" data-campus="futian">
+                <!-- FutianHomeIconView: Terraced fields + roof + golden rice + sun -->
+                <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <circle cx="20" cy="7" r="3.2" fill="#F59E0B"/>
+                  <path d="M4 13 L14 5 L24 13" stroke="#D97736" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 21 Q 14 15 24 21" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M6 25 Q 14 20 22 25" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="14" cy="14" r="1.7" fill="#EAB308"/>
+                </svg>
+                <span>福田家園</span>
+              </button>
+              <button type="button" class="campus-btn" data-campus="chenguang">
+                <!-- ChenguangIconView: Rising sun rays over horizon + emerald hills + sprout -->
+                <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <path d="M14 5V8M7.5 8.5L9.5 10.5M20.5 8.5L18.5 10.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M8.5 17 A 5.5 5.5 0 0 1 19.5 17" fill="#FBBF24"/>
+                  <path d="M3 22 Q 10 15 17 20 T 25 18 L 25 24 L 3 24 Z" fill="#16A34A" opacity="0.88"/>
+                  <path d="M14 22V16M14 17C14 14.5 17 14 17.5 15.8" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <span>晨光教養院</span>
+              </button>
+            </div>
+
+            <!-- Right: Live Clock + Kinmen Weather + Eye-Care + Frame Toggle -->
+            <div class="hdr-status-right">
+              <div class="clock-box">
+                <div class="clock-time" id="liveClock">08:30:00</div>
+                <div class="clock-date" id="liveDate">民國115年 12/28</div>
+              </div>
+              <div class="kinmen-temp-pill" title="金門即時氣象">
+                <!-- SorghumWheatIcon -->
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 18V5" stroke="#B45309" stroke-width="1.8" stroke-linecap="round"/>
+                  <ellipse cx="7.5" cy="7.5" rx="2" ry="3" transform="rotate(-28 7.5 7.5)" fill="#D97706"/>
+                  <ellipse cx="12.5" cy="7.5" rx="2" ry="3" transform="rotate(28 12.5 7.5)" fill="#D97706"/>
+                  <ellipse cx="7.5" cy="12" rx="1.9" ry="2.8" transform="rotate(-28 7.5 12)" fill="#F59E0B"/>
+                  <ellipse cx="12.5" cy="12" rx="1.9" ry="2.8" transform="rotate(28 12.5 12)" fill="#F59E0B"/>
+                </svg>
+                <span>金門 16°C</span>
+              </div>
+              <button type="button" class="hdr-icon-btn is-on" id="warmModeBtn" title="切換護眼暖光色溫">☀️ 暖光</button>
+              <button type="button" class="hdr-icon-btn" id="frameToggleBtn" title="切換壁掛白色 iPad 機殼／全螢幕">⛶ 機殼</button>
+            </div>
+          </header>
+
+          <!-- 4.2 FOUR-COLOR WARD KPI STRIP -->
+          <section class="kpi-strip" aria-label="四色智慧病房營運指標">
+            <!-- Blue: Residents -->
+            <div class="kpi-card kpi-card--blue">
+              <div class="kpi-top">
+                <span class="kpi-kicker">
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M10 18V5" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+                    <ellipse cx="7.5" cy="8" rx="1.9" ry="2.7" transform="rotate(-25 7.5 8)" fill="#0284C7"/>
+                    <ellipse cx="12.5" cy="8" rx="1.9" ry="2.7" transform="rotate(25 12.5 8)" fill="#0284C7"/>
+                  </svg>
+                  在院動態人數
+                </span>
+                <span class="mono" style="font-size:10px;font-weight:800;color:var(--kpi-blue);" id="kpiCampusTag">聯合</span>
+              </div>
+              <div class="kpi-val-row">
+                <span class="kpi-val mono" id="kpiResTotal">168 <span style="font-size:12px;font-weight:700;color:var(--ink-sub);">位</span></span>
+                <span class="kpi-sub" id="kpiResDetail">在院 161 · 社區 5 · 就醫 2</span>
+              </div>
+            </div>
+
+            <!-- Teal Interactive: Legal Care Ratio (Click to simulate shortage!) -->
+            <div class="kpi-card kpi-card--teal" id="kpiStaffCard" role="button" tabindex="0" aria-label="切換模擬臨時請假人力缺口">
+              <div class="kpi-top">
+                <span class="kpi-kicker">法定教保比／人力</span>
+                <span class="kpi-tap-hint" id="kpiStaffHint">點我模擬請假</span>
+              </div>
+              <div class="kpi-val-row">
+                <span class="kpi-val mono" id="kpiStaffVal" style="font-size:18px;">合規 1:3.5</span>
+                <span class="kpi-sub" id="kpiStaffSub">值班人力正常</span>
+              </div>
+            </div>
+
+            <!-- Green: Today's Handover Count -->
+            <div class="kpi-card kpi-card--green">
+              <div class="kpi-top">
+                <span class="kpi-kicker">今日已記錄交班</span>
+                <span class="mono" style="font-size:10px;font-weight:800;color:var(--kpi-green);">即時同步</span>
+              </div>
+              <div class="kpi-val-row">
+                <span class="kpi-val mono" id="kpiRecordCount">4 <span style="font-size:12px;font-weight:700;color:var(--ink-sub);">筆</span></span>
+                <span class="kpi-sub" id="kpiUnresolvedSub">待追蹤 3 筆異常</span>
+              </div>
+            </div>
+
+            <!-- Amber: Deadlines & Clinic Visits -->
+            <div class="kpi-card kpi-card--amber" id="kpiDeadlineCard" role="button" tabindex="0" aria-label="檢視公文與巡診倒數">
+              <div class="kpi-top">
+                <span class="kpi-kicker">公文／巡診倒數</span>
+                <span class="mono" style="font-size:10px;font-weight:800;color:var(--kpi-amber);">點擊管理 ›</span>
+              </div>
+              <div class="kpi-val-row">
+                <span class="kpi-val mono" id="kpiUrgentDays" style="font-size:20px;color:var(--alert-red);">剩 1 天</span>
+                <span class="kpi-sub" id="kpiUrgentTitle">特約復健科醫師到院巡診</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.3 & 4.4 LANDSCAPE SPLIT WORKSPACE -->
+          <div class="split-body">
+
+            <!-- LEFT 58%: EXECUTIVE TRAFFIC-LIGHT MORNING COCKPIT -->
+            <section class="pane" id="leftPane" aria-label="執行長紅綠燈晨會速報">
+              <div class="pane-head">
+                <div class="pane-title">
+                  <span>🚦 執行長「紅綠燈」晨會速報</span>
+                </div>
+                <span class="mono" id="triageSummaryPill" style="font-size:11.5px;font-weight:800;color:var(--ink-sub);">紅燈 1 · 黃燈 2 · 綠燈 1</span>
+              </div>
+
+              <div class="pane-scroll" id="executiveFeedScroll">
+                <!-- Interactive Staffing Shortage Alert Banner -->
+                <div class="shortage-banner" id="shortageBanner">
+                  <span>🚨 離島人力預警：早班臨時請假，目前缺 1 名教保員（低於法定比），請立即調度支援！</span>
+                  <button type="button" id="resolveShortageBtn" style="border:0;border-radius:8px;padding:6px 10px;background:#FFF;color:#DC2626;font-weight:900;font-size:11.5px;cursor:pointer;white-space:nowrap;">已調度解除</button>
+                </div>
+
+                <!-- Priority Red / Yellow / Resolved Cards -->
+                <div id="priorityFeedList" style="display:flex;flex-direction:column;gap:9px;"></div>
+
+                <!-- Collapsible Green Routine Accordion -->
+                <div id="greenAccordionWrap">
+                  <button type="button" class="green-accordion-btn" id="greenAccordionToggle" aria-expanded="false">
+                    <span id="greenAccordionLabel">✅ 今日日常正常紀錄（點擊展開 1 筆）</span>
+                    <span id="greenAccordionChevron">▾</span>
+                  </button>
+                  <div id="greenFeedList" style="display:none;flex-direction:column;gap:8px;margin-top:8px;"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- RIGHT 42%: HANDS-FREE OFFLINE VOICE LOGGER -->
+            <section class="pane" id="rightPane" aria-label="第一線免打字語音快記">
+              <div class="pane-head">
+                <div class="pane-title">
+                  <span>🎙️ 第一線「免打字」語音快記</span>
+                </div>
+                <span style="font-size:11px;font-weight:800;color:var(--terracotta);">zh-TW 離線解析</span>
+              </div>
+
+              <div class="pane-scroll">
+                <!-- 1. Giant Warm Terracotta Microphone Button -->
+                <button type="button" class="voice-hero-btn" id="voiceRecordBtn">
+                  <span class="mic-circle" id="micIconEl">🎙️</span>
+                  <div class="mic-copy">
+                    <div class="mic-title" id="micTitleEl">按一下開始說話（離線語音辨識）</div>
+                    <div class="mic-sub" id="micSubEl">說完自動拆解【生活技能】【行為情緒】【處理方式】</div>
+                  </div>
+                </button>
+
+                <!-- 1-Tap Voice Demo Scenario Presets -->
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:var(--ink-sub);margin-bottom:5px;">⚡ 一鍵模擬現場語音輸入（無聲環境可直接展示）</div>
+                  <div class="demo-voice-grid">
+                    <button type="button" class="demo-voice-btn is-yellow" data-voice-demo="0">
+                      <span>🟡 情緒黃燈</span>
+                      <span style="font-size:10px;color:var(--ink-sub);">302房小明焦躁</span>
+                    </button>
+                    <button type="button" class="demo-voice-btn is-red" data-voice-demo="1">
+                      <span>🔴 發燒紅燈</span>
+                      <span style="font-size:10px;color:var(--ink-sub);">105房阿華38.3°</span>
+                    </button>
+                    <button type="button" class="demo-voice-btn is-green" data-voice-demo="2">
+                      <span>🟢 日常綠燈</span>
+                      <span style="font-size:10px;color:var(--ink-sub);">晨光201小美手作</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Live Raw Transcript Preview -->
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:var(--ink-sub);margin-bottom:4px;">語音逐字稿（可直接編輯，即時自動重算結構）</div>
+                  <textarea id="rawTranscriptIn" class="transcript-box" placeholder="點擊上方橘色麥克風說話，或點任一模擬情境按鈕…"></textarea>
+                </div>
+
+                <!-- 2. Real-Time Rule-Based Structured Parser Preview -->
+                <div class="parsed-card">
+                  <div class="parsed-meta-row">
+                    <span style="font-size:11.5px;font-weight:900;color:var(--ink);">結構化交班預覽（自動判定燈號與醫療圖示）</span>
+                    <span id="parsedSeverityBadge" class="hc-pill hc-pill--skill">🟢 日常正常 · 一般日常</span>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:6px;">
+                    <select id="parsedCampusSel" class="parsed-in" aria-label="院區">
+                      <option value="futian">福田家園</option>
+                      <option value="chenguang">晨光教養院</option>
+                    </select>
+                    <input type="text" id="parsedResidentIn" class="parsed-in" placeholder="房號與院生姓名" />
+                  </div>
+
+                  <div class="parsed-field">
+                    <span class="hc-pill hc-pill--skill">🟢 生活技能</span>
+                    <input type="text" id="parsedSkillIn" class="parsed-in" placeholder="自動擷取生活技能紀錄" />
+                  </div>
+                  <div class="parsed-field">
+                    <span class="hc-pill hc-pill--behav">🟡 行為情緒</span>
+                    <input type="text" id="parsedBehavIn" class="parsed-in" placeholder="自動擷取生理或情緒異常" />
+                  </div>
+                  <div class="parsed-field">
+                    <span class="hc-pill hc-pill--action">🔵 處理方式</span>
+                    <input type="text" id="parsedActionIn" class="parsed-in" placeholder="自動擷取處置與追蹤方式" />
+                  </div>
+                </div>
+
+                <!-- 3. Giant Confirm Write Button -->
+                <button type="button" class="commit-btn" id="commitRecordBtn">
+                  <span>✅ 確認寫入交班板（同步至執行長速報）</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <!-- 4.5 BOTTOM FIXED DEEP SEA NAVY WARD NAVIGATION BAR -->
+          <footer class="ward-bottom-bar">
+            <div class="juguang-brand">
+              <!-- JuguangTowerIcon: 3-tier Kinmen Juguang Tower silhouette -->
+              <svg viewBox="0 0 36 36" fill="none" aria-label="金門莒光樓剪影">
+                <path d="M5 31H31" stroke="#93C5D4" stroke-width="2" stroke-linecap="round"/>
+                <rect x="8" y="24" width="20" height="7" fill="#E2F1F5" opacity="0.22" stroke="#E2F1F5" stroke-width="1.4"/>
+                <path d="M5 24 Q 18 20 31 24" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+                <rect x="11" y="16" width="14" height="7" fill="#E2F1F5" opacity="0.28" stroke="#E2F1F5" stroke-width="1.4"/>
+                <path d="M8 16 Q 18 12.5 28 16" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+                <rect x="14" y="10" width="8" height="5" fill="#E2F1F5" opacity="0.35" stroke="#E2F1F5" stroke-width="1.3"/>
+                <path d="M11 10 L18 5 L25 10" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <div class="juguang-text">金門社福智慧白板</div>
+                <div class="juguang-sub">寶哥虎爛 · LOCAL-FIRST</div>
+              </div>
+            </div>
+
+            <nav class="ward-nav-grid" aria-label="底部智慧病房快捷導覽">
+              <button type="button" class="ward-nav-btn" id="navOverviewBtn">📊 晨會總覽</button>
+              <button type="button" class="ward-nav-btn is-accent" id="navVoiceBtn">🎙️ 語音快記</button>
+              <button type="button" class="ward-nav-btn" id="navAdminBtn">📋 公文與排班警示</button>
+              <button type="button" class="ward-nav-btn" id="navCsvBtn">📤 匯出 ISP 報表 (CSV)</button>
+            </nav>
+          </footer>
+
+          <!-- ADMIN DEADLINES & STAFFING ALERT MODAL SHEET -->
+          <div class="sheet-bg" id="adminSheet" role="dialog" aria-modal="true" aria-label="公文倒數與排班警示管理">
+            <div class="sheet-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h2 style="margin:0;font-size:18px;font-weight:900;">📋 公文倒數與排班人力管理</h2>
+                <button type="button" class="hdr-icon-btn" id="closeAdminSheetBtn">關閉 ✕</button>
+              </div>
+
+              <div id="deadlineListEl" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+              <div style="display:grid;grid-template-columns:1fr 84px auto;gap:8px;padding-top:8px;border-top:1.5px solid var(--border);">
+                <input type="text" id="newDeadlineTitle" class="parsed-in" style="height:40px;" placeholder="新增公文核銷或巡診事項…" />
+                <input type="number" id="newDeadlineDays" class="parsed-in mono" style="height:40px;" value="5" min="0" max="90" aria-label="剩餘天數" />
+                <button type="button" id="addDeadlineBtn" style="height:40px;padding:0 14px;border:0;border-radius:9px;background:var(--terracotta);color:#FFF;font-weight:900;cursor:pointer;">+ 新增</button>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1.5px solid var(--border);">
+                <button type="button" class="hdr-icon-btn" id="sheetToggleShortageBtn">⚠️ 切換教保人力缺口模擬</button>
+                <button type="button" class="hdr-icon-btn" id="resetSeedBtn">↺ 還原金門示範資料</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toast-pill" id="toastEl" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- Contrasting Matte BLACK Physical iPad Home Button on White Bezel -->
+        <button type="button" class="ipad-black-home-btn" id="ipadHomeHwBtn" aria-label="回到晨會總覽" title="iPad 實體主畫面鈕（回到總覽）"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tactile Taiwanese Wall Light Switch Mounted Beside the iPad -->
+  <aside class="wall-switch-wrap" aria-label="牆面室內電燈開關">
+    <div class="wall-switch-plate" id="wallLightSwitch" role="button" tabindex="0" aria-pressed="true" title="點擊切換走廊牆面燈光（日間／夜間）">
+      <div class="wall-switch-well">
+        <button type="button" class="wall-rocker" tabindex="-1" aria-hidden="true">
+          <span class="switch-pilot"></span>
+        </button>
+        <button type="button" class="wall-rocker" tabindex="-1" aria-hidden="true">
+          <span class="switch-pilot"></span>
+        </button>
+      </div>
+    </div>
+    <span class="wall-switch-caption" id="wallSwitchCaption">💡 走廊燈 ON</span>
+  </aside>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. LOCAL-FIRST SEED DATA & STORAGE (Kinmen Futian & Chenguang)
+         ===================================================================== */
+      const RECORDS_KEY = 'kinmen-care-records-v1';
+      const DEADLINES_KEY = 'kinmen-care-deadlines-v1';
+
+      const CAMPUS_META = {
+        all:       { title: '金門福田・晨光聯合營運中心', tag: '聯合', total: 168, detail: '在院 161 · 社區 5 · 就醫 2', ratio: '合規 1:3.5' },
+        futian:    { title: '金門福田家園 · 營運晨會白板', tag: '福田', total: 108, detail: '在院 103 · 社區 3 · 就醫 2', ratio: '合規 1:3.6' },
+        chenguang: { title: '金門晨光教養院 · 營運晨會白板', tag: '晨光', total: 60,  detail: '在院 58 · 社區 2 · 就醫 0',  ratio: '合規 1:3.3' }
+      };
+
+      const DEMO_VOICE_SCENARIOS = [
+        '302房小明今天下午摺衣很專心，但四點情緒有點焦躁，已帶去散步安撫',
+        '105房阿華晚餐食慾不佳，剛量體溫38.3度發燒，已通知護理師給藥並隔離觀察',
+        '晨光201房小美上午參與高粱手作課程完成度很高，心情愉快'
+      ];
+
+      function makeSeedRecords() {
+        const now = Date.now();
+        return [
+          {
+            id: 'seed-1',
+            timestamp: new Date(now - 35 * 60000).toISOString(),
+            campus: 'futian',
+            roomAndResident: '302房 院生小明',
+            severity: 0, // red
+            medicalTag: 'fever',
+            skillNote: '上午完成自主穿衣',
+            behaviorNote: '10:15 測量體溫 38.2°C，精神略顯疲倦',
+            actionNote: '已由護理師給藥並安排至觀察室休息，通知家屬',
+            rawTranscript: '302房院生小明上午完成自主穿衣，10:15測量體溫38.2度發燒，已由護理師給藥觀察並通知家屬',
+            isResolved: false
+          },
+          {
+            id: 'seed-2',
+            timestamp: new Date(now - 68 * 60000).toISOString(),
+            campus: 'futian',
+            roomAndResident: '205房 院生阿強',
+            severity: 1, // yellow
+            medicalTag: 'emotion',
+            skillNote: '參與上午農事澆花',
+            behaviorNote: '下午手作課情緒較躁動、拒參與',
+            actionNote: '教保員一對一帶離教室散步安撫，15 分鐘後恢復平穩',
+            rawTranscript: '205房院生阿強參與上午農事澆花，下午手作課情緒躁動拒參與，已帶離散步安撫恢復平穩',
+            isResolved: false
+          },
+          {
+            id: 'seed-3',
+            timestamp: new Date(now - 95 * 60000).toISOString(),
+            campus: 'chenguang',
+            roomAndResident: '晨光108房 院生小玲',
+            severity: 1, // yellow
+            medicalTag: 'fallRisk',
+            skillNote: '復健步行訓練 20 分鐘',
+            behaviorNote: '右腳步態略不穩、重心偏移（預防跌倒）',
+            actionNote: '已加裝床邊防滑墊，提醒晚班如廁需全程攙扶',
+            rawTranscript: '晨光108房院生小玲復健步行20分鐘，右腳步態不穩，已加裝床邊防滑墊提醒晚班攙扶',
+            isResolved: false
+          },
+          {
+            id: 'seed-4',
+            timestamp: new Date(now - 140 * 60000).toISOString(),
+            campus: 'chenguang',
+            roomAndResident: '晨光201房 院生小美',
+            severity: 2, // green
+            medicalTag: 'none',
+            skillNote: '獨立完成高粱桿編織手作',
+            behaviorNote: '心情愉快、主動協助整理桌面',
+            actionNote: '給予口頭鼓勵並拍照存入 ISP 作品集',
+            rawTranscript: '晨光201房院生小美獨立完成高粱桿編織手作，心情愉快主動整理桌面，已拍照存入ISP作品集',
+            isResolved: false
+          }
+        ];
+      }
+
+      function makeSeedDeadlines() {
+        return [
+          { id: 'd-1', title: '特約復健科醫師到院巡診與評估', daysRemaining: 1, campus: 'all', isCompleted: false },
+          { id: 'd-2', title: '金門縣政府身心障礙機構委託案季度核銷', daysRemaining: 3, campus: 'all', isCompleted: false }
+        ];
+      }
+
+      function loadJSON(key, fallbackFn) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p) && p.length) return p;
+          }
+        } catch (_) {}
+        return fallbackFn();
+      }
+
+      const state = {
+        campus: 'all',
+        staffShortage: false,
+        greenExpanded: false,
+        isRecording: false,
+        freshId: null,
+        parsedSeverity: 2,
+        parsedMedicalTag: 'none',
+        records: loadJSON(RECORDS_KEY, makeSeedRecords),
+        deadlines: loadJSON(DEADLINES_KEY, makeSeedDeadlines)
+      };
+
+      function persist() {
+        try {
+          localStorage.setItem(RECORDS_KEY, JSON.stringify(state.records));
+          localStorage.setItem(DEADLINES_KEY, JSON.stringify(state.deadlines));
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove('is-show'); }, 2200);
+      }
+
+      function vibrateLight() {
+        if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) {} }
+      }
+
+      /* =====================================================================
+         2. LIVE DIGITAL CLOCK (HH:mm:ss + ROC Date)
+         ===================================================================== */
+      function tickClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('liveClock').textContent = hh + ':' + mm + ':' + ss;
+        const days = ['日', '一', '二', '三', '四', '五', '六'];
+        const rocYear = now.getFullYear() - 1911;
+        document.getElementById('liveDate').textContent =
+          '民國' + rocYear + '年 ' + (now.getMonth() + 1) + '/' + now.getDate() + ' (' + days[now.getDay()] + ')';
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      /* =====================================================================
+         3. RED-RING MEDICAL ALERT ICON RENDERER (Hospital Bedside Style)
+         ===================================================================== */
+      const MED_META = {
+        fever: {
+          label: '發燒觀察',
+          ok: false,
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/><circle cx="11.5" cy="17.5" r="1.8" fill="#DC2626" stroke="none"/><path d="M17.5 6.5c1 .8 1 2.2 0 3M20 5c1.5 1.3 1.5 4.7 0 6" stroke="#DC2626"/></svg>'
+        },
+        fallRisk: {
+          label: '預防跌倒',
+          ok: false,
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2"/><path d="M11 8.5 8 11l3 2.5-2 5.5M11 8.5l4.5 2 2.5-1.5M11 13.5l4.5 3.5"/><path d="M4 20h16" stroke="#DC2626" stroke-dasharray="2 2"/></svg>'
+        },
+        emotion: {
+          label: '情緒波動',
+          ok: false,
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.2-5 3.6 10 2.2-5H21"/><path d="M12 4.5c1.4-1.5 4-1.2 4.8.7.6 1.5-.3 3.2-2.2 4.4" stroke="#D97706"/></svg>'
+        },
+        diet: {
+          label: '飲食注意',
+          ok: false,
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v7a2.5 2.5 0 0 0 5 0V4M9.5 4v16M17 4v16M17 4c2 0 3 2.5 3 5.5S19 13 17 13"/></svg>'
+        },
+        none: {
+          label: '一般日常',
+          ok: true,
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>'
+        }
+      };
+
+      function renderRedRingHTML(tagKey) {
+        const m = MED_META[tagKey] || MED_META.none;
+        return (
+          '<div class="red-ring-badge">' +
+            '<div class="red-ring-circle ' + (m.ok ? 'is-ok' : '') + '">' + m.svg + '</div>' +
+            '<span class="red-ring-lbl">' + m.label + '</span>' +
+          '</div>'
+        );
+      }
+
+      /* =====================================================================
+         4. ON-DEVICE KEYWORD STRUCTURAL PARSER (TranscriptParserService)
+         ===================================================================== */
+      function parseTranscript(raw) {
+        const text = (raw || '').trim();
+        let campus = state.campus === 'chenguang' ? 'chenguang' : 'futian';
+        if (text.indexOf('晨光') !== -1) campus = 'chenguang';
+        else if (text.indexOf('福田') !== -1) campus = 'futian';
+
+        // Room & Resident extraction
+        let resident = '未指定房號院生';
+        const roomMatch = text.match(/((?:福田|晨光)?\d{3}房\s*(?:院生)?[^\s，。、今上中下晚剛很]{1,4})/);
+        if (roomMatch) {
+          resident = roomMatch[1].replace(/(\d{3}房)(?!\s)/, '$1 ');
+        }
+
+        // Severity & MedicalTag detection
+        const redKeys = ['發燒', '38.', '39.', '40.', '跌倒', '摔倒', '撞到', '嘔吐', '未進食', '送醫', '急診', '抽搐'];
+        const yellowKeys = ['焦躁', '躁動', '哭鬧', '拒參與', '生氣', '情緒', '食慾不佳', '步態不穩', '不穩', '拒吃'];
+
+        let severity = 2;
+        let medicalTag = 'none';
+
+        if (redKeys.some(function (k) { return text.indexOf(k) !== -1; })) {
+          severity = 0;
+          if (/發燒|38\.|39\.|40\.|體溫/.test(text)) medicalTag = 'fever';
+          else if (/跌倒|摔倒|撞到/.test(text)) medicalTag = 'fallRisk';
+          else if (/未進食|嘔吐/.test(text)) medicalTag = 'diet';
+          else medicalTag = 'fever';
+        } else if (yellowKeys.some(function (k) { return text.indexOf(k) !== -1; })) {
+          severity = 1;
+          if (/步態|跌|不穩/.test(text)) medicalTag = 'fallRisk';
+          else if (/食慾|拒吃|飲食/.test(text)) medicalTag = 'diet';
+          else medicalTag = 'emotion';
+        }
+
+        // Split clauses into 【生活技能】 / 【行為情緒】 / 【處理方式】
+        const clauses = text.split(/[，。、；,;\n]+/).map(function (c) { return c.trim(); }).filter(Boolean);
+        const skills = [], behavs = [], actions = [];
+
+        clauses.forEach(function (c, idx) {
+          let clean = idx === 0 ? c.replace(/^(?:福田|晨光)?\d{3}房\s*(?:院生)?[^\s，。、今上中下晚剛很]{1,4}/, '').replace(/^今天/, '').trim() : c;
+          if (!clean) clean = c;
+          if (/安撫|給藥|通知|觀察|協助|隔離|帶去|帶離|防滑|攙扶|鼓勵|拍照|送醫|散步|處理/.test(clean)) {
+            actions.push(clean);
+          } else if (/發燒|38\.|39\.|體溫|焦躁|躁動|情緒|食慾|哭鬧|心情|愉快|拒|步態|疲倦/.test(clean)) {
+            behavs.push(clean);
+          } else if (/摺衣|手作|農事|澆花|復健|穿衣|編織|課程|完成|整理|參與|刷牙|吃飯/.test(clean)) {
+            skills.push(clean);
+          } else {
+            behavs.push(clean);
+          }
+        });
+
+        return {
+          campus,
+          resident,
+          severity,
+          medicalTag,
+          skillNote: skills.join('、') || (severity === 2 ? '日常作息與課程參與良好' : '依原定日程進行生活訓練'),
+          behaviorNote: behavs.join('、') || '身心狀態平穩無異常',
+          actionNote: actions.join('、') || '持續例行關懷觀察並記錄於 ISP'
+        };
+      }
+
+      function applyParsedToForm(text) {
+        const p = parseTranscript(text);
+        state.parsedSeverity = p.severity;
+        state.parsedMedicalTag = p.medicalTag;
+        document.getElementById('parsedCampusSel').value = p.campus;
+        document.getElementById('parsedResidentIn').value = p.resident;
+        document.getElementById('parsedSkillIn').value = p.skillNote;
+        document.getElementById('parsedBehavIn').value = p.behaviorNote;
+        document.getElementById('parsedActionIn').value = p.actionNote;
+
+        const badge = document.getElementById('parsedSeverityBadge');
+        const medLbl = (MED_META[p.medicalTag] || MED_META.none).label;
+        if (p.severity === 0) {
+          badge.textContent = '🔴 紅燈緊急 · ' + medLbl;
+          badge.style.background = '#FEE2E2';
+          badge.style.color = '#B91C1C';
+        } else if (p.severity === 1) {
+          badge.textContent = '🟡 黃燈關注 · ' + medLbl;
+          badge.style.background = '#FEF3C7';
+          badge.style.color = '#92400E';
+        } else {
+          badge.textContent = '🟢 綠燈日常 · ' + medLbl;
+          badge.style.background = '#DCFCE7';
+          badge.style.color = '#166534';
+        }
+      }
+
+      /* =====================================================================
+         5. RENDER ALL DASHBOARD COMPONENTS
+         ===================================================================== */
+      function fmtTime(iso) {
+        const d = new Date(iso);
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function filteredRecords() {
+        return state.records.filter(function (r) {
+          return state.campus === 'all' || r.campus === state.campus;
+        });
+      }
+
+      function renderCardHTML(r) {
+        const sevClass = r.severity === 0 ? 'sev-red' : (r.severity === 1 ? 'sev-yellow' : 'sev-green');
+        const campusLbl = r.campus === 'chenguang' ? '晨光教養院' : '福田家園';
+        const isFresh = state.freshId === r.id;
+        return (
+          '<article class="handover-card ' + sevClass + (r.isResolved ? ' is-resolved' : '') + (isFresh ? ' is-fresh' : '') + '">' +
+            '<div>' +
+              '<div class="hc-top">' +
+                '<span class="hc-campus-tag ' + (r.campus === 'chenguang' ? 'is-chenguang' : '') + '">' + campusLbl + '</span>' +
+                '<span class="hc-resident">' + r.roomAndResident + '</span>' +
+                '<span class="hc-time">' + fmtTime(r.timestamp) + '</span>' +
+              '</div>' +
+              '<div class="hc-rows">' +
+                '<div class="hc-line"><span class="hc-pill hc-pill--skill">🟢 生活技能</span><span>' + r.skillNote + '</span></div>' +
+                '<div class="hc-line"><span class="hc-pill hc-pill--behav">🟡 行為情緒</span><span>' + r.behaviorNote + '</span></div>' +
+                '<div class="hc-line"><span class="hc-pill hc-pill--action">🔵 處理方式</span><span>' + r.actionNote + '</span></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hc-aside">' +
+              renderRedRingHTML(r.medicalTag) +
+              '<button type="button" class="resolve-btn ' + (r.isResolved ? 'is-done' : '') + '" data-resolve-id="' + r.id + '">' +
+                (r.isResolved ? '✅ 已確認處理' : '標記已處理') +
+              '</button>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function renderAll() {
+        const meta = CAMPUS_META[state.campus];
+        document.getElementById('dynamicCampusTitle').textContent = meta.title;
+        document.getElementById('kpiCampusTag').textContent = meta.tag;
+        document.getElementById('kpiResTotal').innerHTML = meta.total + ' <span style="font-size:12px;font-weight:700;color:var(--ink-sub);">位</span>';
+        document.getElementById('kpiResDetail').textContent = meta.detail;
+
+        // Campus Switcher Active States
+        document.querySelectorAll('.campus-btn').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-campus') === state.campus);
+        });
+
+        // Staffing Ratio Card & Banner
+        const staffCard = document.getElementById('kpiStaffCard');
+        staffCard.classList.toggle('is-shortage', state.staffShortage);
+        document.getElementById('shortageBanner').classList.toggle('is-show', state.staffShortage);
+        if (state.staffShortage) {
+          document.getElementById('kpiStaffVal').textContent = '⚠️ 缺 1 名教保員';
+          document.getElementById('kpiStaffSub').textContent = '需立即調度支援';
+          document.getElementById('kpiStaffHint').textContent = '點我解除警示';
+        } else {
+          document.getElementById('kpiStaffVal').textContent = meta.ratio;
+          document.getElementById('kpiStaffSub').textContent = '值班人力正常';
+          document.getElementById('kpiStaffHint').textContent = '點我模擬請假';
+        }
+
+        // Records & Triage Sorting
+        const list = filteredRecords();
+        const redCount = list.filter(function (r) { return r.severity === 0 && !r.isResolved; }).length;
+        const yelCount = list.filter(function (r) { return r.severity === 1 && !r.isResolved; }).length;
+        const grnList = list.filter(function (r) { return r.severity === 2; });
+        const prioList = list
+          .filter(function (r) { return r.severity < 2; })
+          .sort(function (a, b) {
+            if (a.isResolved !== b.isResolved) return a.isResolved ? 1 : -1;
+            if (a.severity !== b.severity) return a.severity - b.severity;
+            return new Date(b.timestamp) - new Date(a.timestamp);
+          });
+
+        document.getElementById('kpiRecordCount').innerHTML = list.length + ' <span style="font-size:12px;font-weight:700;color:var(--ink-sub);">筆</span>';
+        document.getElementById('kpiUnresolvedSub').textContent =
+          (redCount + yelCount) > 0 ? ('待追蹤 ' + (redCount + yelCount) + ' 筆異常') : '今日異常皆已處理';
+        document.getElementById('triageSummaryPill').textContent =
+          '紅燈 ' + redCount + ' · 黃燈 ' + yelCount + ' · 綠燈 ' + grnList.length;
+
+        document.getElementById('priorityFeedList').innerHTML = prioList.length
+          ? prioList.map(renderCardHTML).join('')
+          : '<div style="text-align:center;padding:24px;color:var(--ink-sub);font-weight:700;">目前本院區無紅／黃燈風險異常 ✨</div>';
+
+        document.getElementById('greenAccordionLabel').textContent =
+          '✅ 今日日常正常紀錄（' + (state.greenExpanded ? '點擊收合 ' : '點擊展開 ') + grnList.length + ' 筆）';
+        document.getElementById('greenAccordionChevron').textContent = state.greenExpanded ? '▴' : '▾';
+        const greenListEl = document.getElementById('greenFeedList');
+        greenListEl.style.display = state.greenExpanded ? 'flex' : 'none';
+        greenListEl.innerHTML = grnList.map(renderCardHTML).join('');
+
+        // Bind Resolve Buttons
+        document.querySelectorAll('.resolve-btn[data-resolve-id]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = btn.getAttribute('data-resolve-id');
+            const rec = state.records.find(function (x) { return x.id === id; });
+            if (!rec) return;
+            rec.isResolved = !rec.isResolved;
+            vibrateLight();
+            persist();
+            renderAll();
+            showToast(rec.isResolved ? ('已確認處理：' + rec.roomAndResident) : '已恢復待追蹤狀態');
+          });
+        });
+
+        // Deadlines KPI & Sheet
+        const pendingDeadlines = state.deadlines
+          .filter(function (d) { return !d.isCompleted; })
+          .sort(function (a, b) { return a.daysRemaining - b.daysRemaining; });
+        if (pendingDeadlines.length) {
+          document.getElementById('kpiUrgentDays').textContent = '剩 ' + pendingDeadlines[0].daysRemaining + ' 天';
+          document.getElementById('kpiUrgentTitle').textContent = pendingDeadlines[0].title;
+        } else {
+          document.getElementById('kpiUrgentDays').textContent = '全數完成';
+          document.getElementById('kpiUrgentTitle').textContent = '無緊急公文或巡診';
+        }
+        renderDeadlinesSheet();
+      }
+
+      function renderDeadlinesSheet() {
+        const host = document.getElementById('deadlineListEl');
+        host.innerHTML = state.deadlines.map(function (d) {
+          return (
+            '<div class="deadline-row" style="opacity:' + (d.isCompleted ? '0.55' : '1') + ';">' +
+              '<label style="display:flex;align-items:center;gap:9px;cursor:pointer;flex:1;">' +
+                '<input type="checkbox" data-dl-chk="' + d.id + '" ' + (d.isCompleted ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--kpi-green);" />' +
+                '<span style="font-weight:800;font-size:14px;' + (d.isCompleted ? 'text-decoration:line-through;' : '') + '">' + d.title + '</span>' +
+              '</label>' +
+              '<span class="deadline-days ' + (d.daysRemaining <= 1 && !d.isCompleted ? 'is-urgent' : '') + '">' +
+                (d.isCompleted ? '已完成' : ('剩 ' + d.daysRemaining + ' 天')) +
+              '</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        host.querySelectorAll('[data-dl-chk]').forEach(function (chk) {
+          chk.addEventListener('change', function () {
+            const id = chk.getAttribute('data-dl-chk');
+            const item = state.deadlines.find(function (x) { return x.id === id; });
+            if (item) { item.isCompleted = chk.checked; persist(); renderAll(); }
+          });
+        });
+      }
+
+      /* =====================================================================
+         6. HANDS-FREE VOICE RECOGNITION (zh-TW SpeechRecognition + Fallback)
+         ===================================================================== */
+      const voiceBtn = document.getElementById('voiceRecordBtn');
+      const rawIn = document.getElementById('rawTranscriptIn');
+      let recognition = null;
+      let simTimer = null;
+
+      function setRecordingUI(on) {
+        state.isRecording = on;
+        voiceBtn.classList.toggle('is-recording', on);
+        document.getElementById('micIconEl').textContent = on ? '⏹️' : '🎙️';
+        document.getElementById('micTitleEl').textContent = on ? '正在聆聽（點一下停止錄音）…' : '按一下開始說話（離線語音辨識）';
+        document.getElementById('micSubEl').textContent = on ? 'zh-TW 即時轉錄中 · 全程不離本機' : '說完自動拆解【生活技能】【行為情緒】【處理方式】';
+      }
+
+      function streamSimulatedVoice(sentence) {
+        clearInterval(simTimer);
+        setRecordingUI(true);
+        rawIn.value = '';
+        let idx = 0;
+        simTimer = setInterval(function () {
+          idx += 2;
+          rawIn.value = sentence.slice(0, idx);
+          applyParsedToForm(rawIn.value);
+          if (idx >= sentence.length) {
+            clearInterval(simTimer);
+            setRecordingUI(false);
+            vibrateLight();
+            showToast('語音解析完成！請確認後寫入交班板');
+          }
+        }, 42);
+      }
+
+      voiceBtn.addEventListener('click', function () {
+        vibrateLight();
+        if (state.isRecording) {
+          clearInterval(simTimer);
+          if (recognition) { try { recognition.stop(); } catch (_) {} }
+          setRecordingUI(false);
+          return;
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          try {
+            recognition = new SR();
+            recognition.lang = 'zh-TW';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+            recognition.onstart = function () { setRecordingUI(true); };
+            recognition.onresult = function (ev) {
+              let full = '';
+              for (let i = 0; i < ev.results.length; i++) full += ev.results[i][0].transcript;
+              rawIn.value = full;
+              applyParsedToForm(full);
+            };
+            recognition.onerror = function () {
+              // Seamless fallback to realistic demo simulation if no mic permission
+              setRecordingUI(false);
+              streamSimulatedVoice(DEMO_VOICE_SCENARIOS[0]);
+            };
+            recognition.onend = function () { setRecordingUI(false); };
+            recognition.start();
+            return;
+          } catch (_) {}
+        }
+        streamSimulatedVoice(DEMO_VOICE_SCENARIOS[0]);
+      });
+
+      document.querySelectorAll('.demo-voice-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const i = parseInt(btn.getAttribute('data-voice-demo'), 10);
+          vibrateLight();
+          streamSimulatedVoice(DEMO_VOICE_SCENARIOS[i] || DEMO_VOICE_SCENARIOS[0]);
+        });
+      });
+
+      rawIn.addEventListener('input', function () { applyParsedToForm(rawIn.value); });
+
+      // Commit Voice Record into Executive Feed
+      document.getElementById('commitRecordBtn').addEventListener('click', function () {
+        const resident = document.getElementById('parsedResidentIn').value.trim();
+        if (!resident) {
+          showToast('請先點上方麥克風或模擬情境產生紀錄');
+          return;
+        }
+        const newRec = {
+          id: 'rec-' + Date.now(),
+          timestamp: new Date().toISOString(),
+          campus: document.getElementById('parsedCampusSel').value,
+          roomAndResident: resident,
+          severity: state.parsedSeverity,
+          medicalTag: state.parsedMedicalTag,
+          skillNote: document.getElementById('parsedSkillIn').value.trim() || '依計畫進行生活訓練',
+          behaviorNote: document.getElementById('parsedBehavIn').value.trim() || '狀態平穩',
+          actionNote: document.getElementById('parsedActionIn').value.trim() || '持續觀察',
+          rawTranscript: rawIn.value.trim(),
+          isResolved: false
+        };
+        state.records.unshift(newRec);
+        state.freshId = newRec.id;
+        if (newRec.severity === 2) state.greenExpanded = true;
+        if (state.campus !== 'all' && state.campus !== newRec.campus) {
+          state.campus = 'all';
+        }
+        persist();
+        vibrateLight();
+        renderAll();
+        document.getElementById('executiveFeedScroll').scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('✅ 已寫入交班板並同步至執行長速報！');
+      });
+
+      /* =====================================================================
+         7. UTF-8 BOM ISP EVALUATION CSV EXPORT (Zero Excel Garbled Text!)
+         ===================================================================== */
+      function csvEsc(val) {
+        const s = String(val == null ? '' : val).replace(/"/g, '""');
+        return '"' + s + '"';
+      }
+
+      function exportIspCsv() {
+        const sevNames = ['紅燈(緊急)', '黃燈(關注)', '綠燈(日常)'];
+        const header = ['日期時間', '院區', '房號與院生姓名', '警示燈號', '醫療照護標籤', '生活技能紀錄', '行為情緒紀錄', '處理方式', '處理狀態'];
+        const lines = [header.map(csvEsc).join(',')];
+        filteredRecords().forEach(function (r) {
+          const d = new Date(r.timestamp);
+          const dt = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + fmtTime(r.timestamp);
+          const campusName = r.campus === 'chenguang' ? '金門晨光教養院' : '金門福田家園';
+          const medName = (MED_META[r.medicalTag] || MED_META.none).label;
+          lines.push([
+            dt, campusName, r.roomAndResident, sevNames[r.severity] || '綠燈(日常)',
+            medName, r.skillNote, r.behaviorNote, r.actionNote,
+            r.isResolved ? '已確認處理' : '待追蹤'
+          ].map(csvEsc).join(','));
+        });
+
+        // Strict UTF-8 BOM (\uFEFF) so Windows Excel opens zh-Hant cleanly!
+        const csvContent = '\uFEFF' + lines.join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const fileName = '寶哥虎爛_金門福田晨光_ISP交班評鑑報表.csv';
+
+        if (navigator.share) {
+          try {
+            const file = new File([blob], fileName, { type: 'text/csv' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              navigator.share({ files: [file], title: fileName });
+              return;
+            }
+          } catch (_) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('📤 已匯出 UTF-8 BOM CSV（Excel 開啟不亂碼）');
+      }
+
+      /* =====================================================================
+         8. UI EVENTS & CONTROLS
+         ===================================================================== */
+      document.querySelectorAll('.campus-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.campus = btn.getAttribute('data-campus');
+          vibrateLight();
+          renderAll();
+        });
+      });
+
+      function toggleShortage() {
+        state.staffShortage = !state.staffShortage;
+        vibrateLight();
+        renderAll();
+        showToast(state.staffShortage ? '🚨 已觸發人力缺口紅燈警示' : '✅ 教保人力比已恢復合規');
+      }
+      document.getElementById('kpiStaffCard').addEventListener('click', toggleShortage);
+      document.getElementById('resolveShortageBtn').addEventListener('click', toggleShortage);
+      document.getElementById('sheetToggleShortageBtn').addEventListener('click', toggleShortage);
+
+      document.getElementById('greenAccordionToggle').addEventListener('click', function () {
+        state.greenExpanded = !state.greenExpanded;
+        this.setAttribute('aria-expanded', state.greenExpanded ? 'true' : 'false');
+        renderAll();
+      });
+
+      document.getElementById('warmModeBtn').addEventListener('click', function () {
+        const isWarm = document.documentElement.getAttribute('data-warm') === 'eyecare';
+        document.documentElement.setAttribute('data-warm', isWarm ? 'normal' : 'eyecare');
+        this.classList.toggle('is-on', !isWarm);
+        showToast(!isWarm ? '☀️ 已開啟護眼暖光色溫' : '已恢復標準燕麥白');
+      });
+
+      document.getElementById('frameToggleBtn').addEventListener('click', function () {
+        const off = document.body.classList.toggle('is-frameless');
+        this.classList.toggle('is-on', off);
+        this.textContent = off ? '⛶ 顯示機殼' : '⛶ 機殼';
+      });
+
+      // Admin Modal Sheet
+      const adminSheet = document.getElementById('adminSheet');
+      function openAdminSheet() { adminSheet.classList.add('is-open'); }
+      function closeAdminSheet() { adminSheet.classList.remove('is-open'); }
+      document.getElementById('kpiDeadlineCard').addEventListener('click', openAdminSheet);
+      document.getElementById('navAdminBtn').addEventListener('click', openAdminSheet);
+      document.getElementById('closeAdminSheetBtn').addEventListener('click', closeAdminSheet);
+      adminSheet.addEventListener('click', function (e) { if (e.target === adminSheet) closeAdminSheet(); });
+
+      document.getElementById('addDeadlineBtn').addEventListener('click', function () {
+        const title = document.getElementById('newDeadlineTitle').value.trim();
+        const days = Math.max(0, parseInt(document.getElementById('newDeadlineDays').value || '3', 10));
+        if (!title) return;
+        state.deadlines.push({ id: 'd-' + Date.now(), title, daysRemaining: days, campus: state.campus, isCompleted: false });
+        document.getElementById('newDeadlineTitle').value = '';
+        persist();
+        renderAll();
+        showToast('已新增公文／巡診倒數項目');
+      });
+
+      document.getElementById('resetSeedBtn').addEventListener('click', function () {
+        state.records = makeSeedRecords();
+        state.deadlines = makeSeedDeadlines();
+        state.staffShortage = false;
+        state.campus = 'all';
+        persist();
+        renderAll();
+        closeAdminSheet();
+        showToast('↺ 已還原金門福田・晨光示範資料');
+      });
+
+      // Tactile Wall Light Switch (Toggles Corridor Day/Night Wall Lighting + Click Sound!)
+      function playSwitchClack() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ac = new AC();
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.018);
+          g.gain.setValueAtTime(0.06, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(now); osc.stop(now + 0.028);
+          setTimeout(function () { ac.close && ac.close(); }, 80);
+        } catch (_) {}
+      }
+
+      const wallSwitchEl = document.getElementById('wallLightSwitch');
+      const wallSwitchCap = document.getElementById('wallSwitchCaption');
+      function toggleWallLight() {
+        const dim = document.body.classList.toggle('is-wall-dim');
+        wallSwitchEl.setAttribute('aria-pressed', dim ? 'false' : 'true');
+        if (wallSwitchCap) wallSwitchCap.textContent = dim ? '🌙 走廊燈 OFF' : '💡 走廊燈 ON';
+        playSwitchClack();
+        vibrateLight();
+        showToast(dim ? '🌙 已關閉走廊牆面燈光（夜間值班氛圍）' : '💡 已開啟走廊牆面燈光');
+      }
+      if (wallSwitchEl) {
+        wallSwitchEl.addEventListener('click', toggleWallLight);
+        wallSwitchEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleWallLight(); }
+        });
+      }
+
+      // Bottom Ward Navigation & Black Hardware Home Button
+      document.getElementById('ipadHomeHwBtn').addEventListener('click', function () {
+        state.campus = 'all';
+        vibrateLight();
+        renderAll();
+        document.getElementById('executiveFeedScroll').scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('🏠 已回到聯合營運總覽');
+      });
+      document.getElementById('navOverviewBtn').addEventListener('click', function () {
+        document.getElementById('executiveFeedScroll').scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('📊 已定位至執行長晨會速報');
+      });
+      document.getElementById('navVoiceBtn').addEventListener('click', function () {
+        document.getElementById('voiceRecordBtn').click();
+      });
+      document.getElementById('navCsvBtn').addEventListener('click', exportIspCsv);
+
+      // Initialize default demo preview in Voice Logger (without auto-writing yet)
+      rawIn.value = DEMO_VOICE_SCENARIOS[0];
+      applyParsedToForm(rawIn.value);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
